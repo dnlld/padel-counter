@@ -23,10 +23,7 @@ struct ContentView: View {
                 
                 // Main action buttons
                 VStack(spacing: 20) {
-                    Button(action: {
-                        // TODO: Navigate to new match creation
-                        print("Start New Match tapped")
-                    }) {
+                    NavigationLink(destination: NewMatchView()) {
                         HStack {
                             Image(systemName: "plus.circle.fill")
                                 .font(.title2)
