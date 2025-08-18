@@ -1,98 +1,227 @@
 import SwiftUI
 
+// MARK: - Nike-Inspired Theme
+struct AppTheme {
+    struct Colors {
+        // Nike-inspired color palette
+        static let primary = Color.black
+        static let accent = Color.orange
+        static let background = Color.white
+        static let secondaryText = Color.gray
+        
+        // Player colors - bold and contrasting
+        static let playerColor = Color.black
+        static let opponentColor = Color.red
+        
+        // Background colors
+        static var backgroundPrimary: Color {
+            Color.white
+        }
+        
+        static var backgroundSecondary: Color {
+            Color(red: 0.97, green: 0.97, blue: 0.97)
+        }
+    }
+    
+    struct Typography {
+        // Nike-style bold, impact typography
+        static func heroTitle() -> Font {
+            .system(size: 48, weight: .black, design: .default)
+        }
+        
+        static func title() -> Font {
+            .system(size: 32, weight: .heavy, design: .default)
+        }
+        
+        static func headline() -> Font {
+            .system(size: 20, weight: .bold, design: .default)
+        }
+        
+        static func body() -> Font {
+            .system(size: 16, weight: .medium, design: .default)
+        }
+        
+        static func caption() -> Font {
+            .system(size: 12, weight: .regular, design: .default)
+        }
+        
+        static func scoreDisplay() -> Font {
+            .system(size: 72, weight: .black, design: .default)
+        }
+    }
+    
+    struct Spacing {
+        static let xs: CGFloat = 4
+        static let sm: CGFloat = 8
+        static let md: CGFloat = 16
+        static let lg: CGFloat = 24
+        static let xl: CGFloat = 32
+        static let xxl: CGFloat = 48
+    }
+}
+
+// MARK: - Accessibility Helpers
+extension View {
+    func accessibilityScoreButton(for player: String, currentScore: String) -> some View {
+        self.accessibilityLabel("\(player) score button")
+            .accessibilityHint("Tap to add a point for \(player). Current score: \(currentScore)")
+            .accessibilityAddTraits(.isButton)
+    }
+    
+    func accessibilityScore(_ score: String, for player: String) -> some View {
+        self.accessibilityLabel("\(player) score: \(score)")
+            .accessibilityAddTraits(.isStaticText)
+    }
+}
+
+// MARK: - Nike-Inspired Button Styles
+struct NikePrimaryButtonStyle: ButtonStyle {
+    let isEnabled: Bool
+    
+    init(isEnabled: Bool = true) {
+        self.isEnabled = isEnabled
+    }
+    
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundColor(.white)
+            .frame(maxWidth: .infinity)
+            .frame(height: 60)
+            .background(
+                Rectangle()
+                    .fill(isEnabled ? AppTheme.Colors.primary : Color.gray)
+            )
+            .scaleEffect(configuration.isPressed ? 0.98 : 1.0)
+            .animation(.easeInOut(duration: 0.1), value: configuration.isPressed)
+    }
+}
+
+struct NikeSecondaryButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundColor(AppTheme.Colors.primary)
+            .frame(maxWidth: .infinity)
+            .frame(height: 60)
+            .background(
+                Rectangle()
+                    .stroke(AppTheme.Colors.primary, lineWidth: 2)
+                    .background(Color.clear)
+            )
+            .scaleEffect(configuration.isPressed ? 0.98 : 1.0)
+            .animation(.easeInOut(duration: 0.1), value: configuration.isPressed)
+    }
+}
+
 struct ContentView: View {
     var body: some View {
         NavigationView {
-            VStack(spacing: 30) {
-                // Header with app icon
-                VStack(spacing: 15) {
-                    Image(systemName: "sportscourt.fill")
-                        .font(.system(size: 60))
-                        .foregroundColor(.blue)
+            VStack(spacing: 0) {
+                // Nike-style minimal header
+                VStack(spacing: AppTheme.Spacing.xl) {
+                    Spacer()
+                        .frame(height: AppTheme.Spacing.xxl)
                     
-                    Text("Padel Counter")
-                        .font(.largeTitle)
-                        .fontWeight(.bold)
-                        .foregroundColor(.primary)
+                    // Bold, impact title - Nike style
+                    VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
+                        HStack {
+                            Text("PADEL")
+                                .font(AppTheme.Typography.heroTitle())
+                                .foregroundColor(AppTheme.Colors.primary)
+                                .tracking(2)
+                            Spacer()
+                        }
+                        
+                        HStack {
+                            Text("COUNTER")
+                                .font(AppTheme.Typography.heroTitle())
+                                .foregroundColor(AppTheme.Colors.primary)
+                                .tracking(2)
+                            Spacer()
+                        }
+                        
+                        Rectangle()
+                            .fill(AppTheme.Colors.accent)
+                            .frame(width: 60, height: 4)
+                    }
+                    .padding(.horizontal, AppTheme.Spacing.lg)
                     
-                    Text("Track your matches with style")
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
+                    // Minimal tagline
+                    HStack {
+                        Text("Track. Score. Win.")
+                            .font(AppTheme.Typography.body())
+                            .foregroundColor(AppTheme.Colors.secondaryText)
+                            .tracking(1)
+                        Spacer()
+                    }
+                    .padding(.horizontal, AppTheme.Spacing.lg)
                 }
-                .padding(.top, 50)
-                
-                // Main action buttons
-                VStack(spacing: 20) {
-                    NavigationLink(destination: NewMatchView()) {
-                        HStack {
-                            Image(systemName: "plus.circle.fill")
-                                .font(.title2)
-                            Text("Start New Match")
-                                .font(.headline)
-                        }
-                        .foregroundColor(.white)
-                        .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(Color.blue)
-                        .cornerRadius(12)
-                    }
-                    
-                    Button(action: {
-                        // TODO: Navigate to join match
-                        print("Join Match tapped")
-                    }) {
-                        HStack {
-                            Image(systemName: "qrcode.viewfinder")
-                                .font(.title2)
-                            Text("Join Match")
-                                .font(.headline)
-                        }
-                        .foregroundColor(.blue)
-                        .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(Color.blue.opacity(0.1))
-                        .cornerRadius(12)
-                    }
-                    
-                    Button(action: {
-                        // TODO: Navigate to match history
-                        print("Match History tapped")
-                    }) {
-                        HStack {
-                            Image(systemName: "clock.arrow.circlepath")
-                                .font(.title2)
-                            Text("Match History")
-                                .font(.headline)
-                        }
-                        .foregroundColor(.blue)
-                        .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(Color.blue.opacity(0.1))
-                        .cornerRadius(12)
-                    }
-                }
-                .padding(.horizontal, 30)
                 
                 Spacer()
                 
-                // Footer info
-                VStack(spacing: 10) {
-                    Text("Ready to track your padel matches?")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
+                // Clean, minimal action buttons - Nike style
+                VStack(spacing: AppTheme.Spacing.lg) {
+                    NavigationLink(destination: NewMatchView()) {
+                        HStack {
+                            Text("START NEW MATCH")
+                                .font(AppTheme.Typography.headline())
+                                .tracking(1)
+                            Spacer()
+                            Image(systemName: "arrow.right")
+                                .font(.system(size: 18, weight: .bold))
+                        }
+                        .padding(.horizontal, AppTheme.Spacing.lg)
+                    }
+                    .buttonStyle(NikePrimaryButtonStyle())
+                    .accessibilityLabel("Start new match")
+                    .accessibilityHint("Navigate to create a new padel match")
                     
-                    Text("Create or join a match to get started")
-                        .font(.caption2)
-                        .foregroundColor(.secondary)
+                    Button(action: {
+                        print("Join Match tapped")
+                    }) {
+                        HStack {
+                            Text("JOIN MATCH")
+                                .font(AppTheme.Typography.headline())
+                                .tracking(1)
+                            Spacer()
+                            Image(systemName: "qrcode")
+                                .font(.system(size: 18, weight: .bold))
+                        }
+                        .padding(.horizontal, AppTheme.Spacing.lg)
+                    }
+                    .buttonStyle(NikeSecondaryButtonStyle())
+                    .accessibilityLabel("Join match")
+                    .accessibilityHint("Join an existing match using QR code")
+                    
+                    Button(action: {
+                        print("Match History tapped")
+                    }) {
+                        HStack {
+                            Text("HISTORY")
+                                .font(AppTheme.Typography.headline())
+                                .tracking(1)
+                            Spacer()
+                            Image(systemName: "clock")
+                                .font(.system(size: 18, weight: .bold))
+                        }
+                        .padding(.horizontal, AppTheme.Spacing.lg)
+                    }
+                    .buttonStyle(NikeSecondaryButtonStyle())
+                    .accessibilityLabel("Match history")
+                    .accessibilityHint("View previous matches and statistics")
                 }
-                .padding(.bottom, 50)
+                .padding(.horizontal, AppTheme.Spacing.lg)
+                
+                Spacer()
+                    .frame(height: AppTheme.Spacing.xxl)
             }
+            .background(AppTheme.Colors.backgroundPrimary)
             .navigationTitle("")
             .navigationBarHidden(true)
         }
         .navigationViewStyle(StackNavigationViewStyle())
     }
 }
+
 
 #Preview {
     ContentView()

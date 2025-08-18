@@ -45,208 +45,249 @@ struct MatchView: View {
     @State private var elapsedTime: TimeInterval = 0
     @State private var timer: Timer?
     @State private var useGoldenPoint = true
+    @State private var showingResetAlert = false
     
     var body: some View {
-        VStack(spacing: 20) {
-            // Timer and match info
-            VStack(spacing: 10) {
-                Text(gameName)
-                    .font(.title2)
-                    .fontWeight(.bold)
+        VStack(spacing: 0) {
+            // Nike-style header with timer
+            VStack(spacing: AppTheme.Spacing.lg) {
+                Spacer()
+                    .frame(height: AppTheme.Spacing.md)
                 
-                HStack {
-                    Image(systemName: "timer")
-                        .foregroundColor(.secondary)
-                    Text(formatTime(elapsedTime))
-                        .font(.headline)
-                        .foregroundColor(.secondary)
+                // Match name and timer
+                VStack(spacing: AppTheme.Spacing.sm) {
+                    HStack {
+                        Text(gameName.uppercased())
+                            .font(AppTheme.Typography.headline())
+                            .foregroundColor(AppTheme.Colors.primary)
+                            .tracking(1)
+                        Spacer()
+                    }
+                    
+                    HStack {
+                        Text(formatTime(elapsedTime))
+                            .font(AppTheme.Typography.body())
+                            .foregroundColor(AppTheme.Colors.secondaryText)
+                            .tracking(2)
+                        Spacer()
+                    }
                 }
                 
+                // Winner announcement - Nike style
                 if match.isMatchComplete, let winner = match.winner {
-                    Text("🏆 \(winner) Wins!")
-                        .font(.title)
-                        .fontWeight(.bold)
-                        .foregroundColor(.green)
+                    VStack(spacing: AppTheme.Spacing.sm) {
+                        Text("WINNER")
+                            .font(AppTheme.Typography.caption())
+                            .foregroundColor(AppTheme.Colors.secondaryText)
+                            .tracking(2)
+                        
+                        Text(winner.uppercased())
+                            .font(AppTheme.Typography.title())
+                            .foregroundColor(AppTheme.Colors.primary)
+                            .tracking(2)
+                        
+                        Rectangle()
+                            .fill(AppTheme.Colors.accent)
+                            .frame(width: 80, height: 4)
+                    }
+                    .padding(.vertical, AppTheme.Spacing.lg)
                 }
             }
-            .padding(.top, 10)
+            .padding(.horizontal, AppTheme.Spacing.lg)
             
-            // Sets overview
-            VStack(spacing: 10) {
-                Text("Sets")
-                    .font(.headline)
-                    .foregroundColor(.secondary)
-                
-                HStack {
-                    VStack {
-                        Text("You")
-                            .font(.caption)
-                            .foregroundColor(.blue)
-                        Text("\(match.playerSets.count)")
-                            .font(.title)
-                            .fontWeight(.bold)
-                            .foregroundColor(.blue)
-                    }
-                    
-                    Spacer()
-                    
-                    // Set history
-                    ForEach(0..<max(match.playerSets.count, match.opponentSets.count), id: \.self) { index in
-                        VStack(spacing: 4) {
-                            Text(index < match.playerSets.count ? "\(match.playerSets[index])" : "")
-                                .font(.caption)
-                                .foregroundColor(.blue)
-                            Text("-")
-                                .font(.caption2)
-                                .foregroundColor(.secondary)
-                            Text(index < match.opponentSets.count ? "\(match.opponentSets[index])" : "")
-                                .font(.caption)
-                                .foregroundColor(.red)
-                        }
-                    }
-                    
-                    Spacer()
-                    
-                    VStack {
-                        Text(opponentName)
-                            .font(.caption)
-                            .foregroundColor(.red)
-                        Text("\(match.opponentSets.count)")
-                            .font(.title)
-                            .fontWeight(.bold)
-                            .foregroundColor(.red)
-                    }
-                }
-                .padding(.horizontal)
-            }
-            .padding(.vertical, 15)
-            .background(Color.gray.opacity(0.1))
-            .cornerRadius(12)
-            .padding(.horizontal)
+            Spacer()
             
-            // Current set - Games
-            VStack(spacing: 10) {
-                Text(match.isTiebreak ? "Tiebreak" : "Games")
-                    .font(.headline)
-                    .foregroundColor(.secondary)
-                
-                HStack(spacing: 50) {
-                    VStack {
-                        Text("You")
-                            .font(.subheadline)
-                            .foregroundColor(.blue)
-                        Text("\(match.playerGames)")
-                            .font(.system(size: 40, weight: .bold))
-                            .foregroundColor(.blue)
-                    }
-                    
-                    Text(":")
-                        .font(.system(size: 30, weight: .bold))
-                        .foregroundColor(.secondary)
-                    
-                    VStack {
-                        Text(opponentName)
-                            .font(.subheadline)
-                            .foregroundColor(.red)
-                        Text("\(match.opponentGames)")
-                            .font(.system(size: 40, weight: .bold))
-                            .foregroundColor(.red)
-                    }
-                }
-            }
-            
-            // Current game - Points
+            // Current game score - Bold Nike style
             if !match.isMatchComplete {
-                VStack(spacing: 15) {
-                    Text("Current Game")
-                        .font(.headline)
-                        .foregroundColor(.secondary)
+                VStack(spacing: AppTheme.Spacing.xl) {
+                    // Current game label
+                    Text(match.isTiebreak ? "TIEBREAK" : "CURRENT GAME")
+                        .font(AppTheme.Typography.caption())
+                        .foregroundColor(AppTheme.Colors.secondaryText)
+                        .tracking(2)
                     
-                    HStack(spacing: 50) {
-                        VStack {
-                            Text(match.getPointDisplay(points: match.playerPoints, isPlayer: true))
-                                .font(.system(size: 35, weight: .bold))
-                                .foregroundColor(.blue)
+                    // Score display
+                    HStack(spacing: AppTheme.Spacing.xxl) {
+                        // Player score
+                        VStack(spacing: AppTheme.Spacing.lg) {
+                            Text("YOU")
+                                .font(AppTheme.Typography.caption())
+                                .foregroundColor(AppTheme.Colors.playerColor)
+                                .tracking(1)
                             
+                            Text(match.getPointDisplay(points: match.playerPoints, isPlayer: true))
+                                .font(AppTheme.Typography.scoreDisplay())
+                                .foregroundColor(AppTheme.Colors.playerColor)
+                                .accessibilityLabel("You score: \(match.getPointDisplay(points: match.playerPoints, isPlayer: true))")
+                            
+                            // Score button
                             Button(action: { playerScores() }) {
-                                Image(systemName: "plus.circle.fill")
-                                    .font(.title)
-                                    .foregroundColor(.blue)
+                                Rectangle()
+                                    .fill(AppTheme.Colors.playerColor)
+                                    .frame(width: 80, height: 60)
+                                    .overlay(
+                                        Image(systemName: "plus")
+                                            .font(.system(size: 24, weight: .bold))
+                                            .foregroundColor(.white)
+                                    )
                             }
                             .disabled(match.isMatchComplete)
+                            .accessibilityLabel("You score button")
+                            .accessibilityHint("Tap to add a point for You")
                         }
                         
-                        Text(":")
-                            .font(.system(size: 25, weight: .bold))
-                            .foregroundColor(.secondary)
+                        // VS divider
+                        Text("VS")
+                            .font(AppTheme.Typography.caption())
+                            .foregroundColor(AppTheme.Colors.secondaryText)
+                            .tracking(2)
                         
-                        VStack {
-                            Text(match.getPointDisplay(points: match.opponentPoints, isPlayer: false))
-                                .font(.system(size: 35, weight: .bold))
-                                .foregroundColor(.red)
+                        // Opponent score
+                        VStack(spacing: AppTheme.Spacing.lg) {
+                            Text(opponentName.uppercased())
+                                .font(AppTheme.Typography.caption())
+                                .foregroundColor(AppTheme.Colors.opponentColor)
+                                .tracking(1)
                             
+                            Text(match.getPointDisplay(points: match.opponentPoints, isPlayer: false))
+                                .font(AppTheme.Typography.scoreDisplay())
+                                .foregroundColor(AppTheme.Colors.opponentColor)
+                                .accessibilityLabel("\(opponentName) score: \(match.getPointDisplay(points: match.opponentPoints, isPlayer: false))")
+                            
+                            // Score button
                             Button(action: { opponentScores() }) {
-                                Image(systemName: "plus.circle.fill")
-                                    .font(.title)
-                                    .foregroundColor(.red)
+                                Rectangle()
+                                    .fill(AppTheme.Colors.opponentColor)
+                                    .frame(width: 80, height: 60)
+                                    .overlay(
+                                        Image(systemName: "plus")
+                                            .font(.system(size: 24, weight: .bold))
+                                            .foregroundColor(.white)
+                                    )
                             }
                             .disabled(match.isMatchComplete)
+                            .accessibilityLabel("\(opponentName) score button")
+                            .accessibilityHint("Tap to add a point for \(opponentName)")
                         }
                     }
                     
-                    if match.isDeuce && !useGoldenPoint {
-                        Text("Deuce")
-                            .font(.subheadline)
-                            .foregroundColor(.orange)
-                    } else if match.isDeuce && useGoldenPoint {
-                        Text("Golden Point")
-                            .font(.subheadline)
-                            .foregroundColor(.yellow)
+                    // Special state indicator
+                    if match.isDeuce {
+                        Text(useGoldenPoint ? "GOLDEN POINT" : "DEUCE")
+                            .font(AppTheme.Typography.caption())
+                            .foregroundColor(AppTheme.Colors.accent)
+                            .tracking(2)
                     }
                 }
-                .padding(.vertical, 15)
-                .background(Color.blue.opacity(0.05))
-                .cornerRadius(12)
-                .padding(.horizontal)
+                .padding(.horizontal, AppTheme.Spacing.lg)
             }
             
             Spacer()
             
-            // Action buttons
-            HStack(spacing: 15) {
-                if !match.isMatchComplete {
-                    Button(action: resetCurrentGame) {
-                        HStack {
-                            Image(systemName: "arrow.clockwise")
-                            Text("Reset Game")
+            // Games and Sets summary - Clean layout
+            VStack(spacing: AppTheme.Spacing.lg) {
+                // Games
+                VStack(spacing: AppTheme.Spacing.sm) {
+                    Text("GAMES")
+                        .font(AppTheme.Typography.caption())
+                        .foregroundColor(AppTheme.Colors.secondaryText)
+                        .tracking(2)
+                    
+                    HStack(spacing: AppTheme.Spacing.xl) {
+                        VStack {
+                            Text("YOU")
+                                .font(AppTheme.Typography.caption())
+                                .foregroundColor(AppTheme.Colors.playerColor)
+                            Text("\(match.playerGames)")
+                                .font(AppTheme.Typography.title())
+                                .foregroundColor(AppTheme.Colors.playerColor)
                         }
-                        .font(.headline)
-                        .foregroundColor(.orange)
-                        .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(Color.orange.opacity(0.1))
-                        .cornerRadius(12)
+                        
+                        Text("-")
+                            .font(AppTheme.Typography.title())
+                            .foregroundColor(AppTheme.Colors.secondaryText)
+                        
+                        VStack {
+                            Text(opponentName.uppercased())
+                                .font(AppTheme.Typography.caption())
+                                .foregroundColor(AppTheme.Colors.opponentColor)
+                            Text("\(match.opponentGames)")
+                                .font(AppTheme.Typography.title())
+                                .foregroundColor(AppTheme.Colors.opponentColor)
+                        }
                     }
+                }
+                
+                // Sets
+                VStack(spacing: AppTheme.Spacing.sm) {
+                    Text("SETS")
+                        .font(AppTheme.Typography.caption())
+                        .foregroundColor(AppTheme.Colors.secondaryText)
+                        .tracking(2)
+                    
+                    HStack(spacing: AppTheme.Spacing.xl) {
+                        VStack {
+                            Text("YOU")
+                                .font(AppTheme.Typography.caption())
+                                .foregroundColor(AppTheme.Colors.playerColor)
+                            Text("\(match.playerSets.count)")
+                                .font(AppTheme.Typography.title())
+                                .foregroundColor(AppTheme.Colors.playerColor)
+                        }
+                        
+                        Text("-")
+                            .font(AppTheme.Typography.title())
+                            .foregroundColor(AppTheme.Colors.secondaryText)
+                        
+                        VStack {
+                            Text(opponentName.uppercased())
+                                .font(AppTheme.Typography.caption())
+                                .foregroundColor(AppTheme.Colors.opponentColor)
+                            Text("\(match.opponentSets.count)")
+                                .font(AppTheme.Typography.title())
+                                .foregroundColor(AppTheme.Colors.opponentColor)
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, AppTheme.Spacing.lg)
+            
+            Spacer()
+            
+            // Action buttons - Nike style
+            VStack(spacing: AppTheme.Spacing.md) {
+                if !match.isMatchComplete {
+                    Button(action: { showingResetAlert = true }) {
+                        HStack {
+                            Text("RESET GAME")
+                                .font(AppTheme.Typography.headline())
+                                .tracking(1)
+                            Spacer()
+                        }
+                        .padding(.horizontal, AppTheme.Spacing.lg)
+                    }
+                    .buttonStyle(NikeSecondaryButtonStyle())
                 }
                 
                 Button(action: {
                     presentationMode.wrappedValue.dismiss()
                 }) {
                     HStack {
-                        Image(systemName: match.isMatchComplete ? "checkmark.circle.fill" : "xmark.circle.fill")
-                        Text(match.isMatchComplete ? "Finish" : "Exit")
+                        Text(match.isMatchComplete ? "FINISH MATCH" : "EXIT MATCH")
+                            .font(AppTheme.Typography.headline())
+                            .tracking(1)
+                        Spacer()
+                        Image(systemName: "arrow.right")
+                            .font(.system(size: 18, weight: .bold))
                     }
-                    .font(.headline)
-                    .foregroundColor(match.isMatchComplete ? .green : .red)
-                    .frame(maxWidth: .infinity)
-                    .padding()
-                    .background((match.isMatchComplete ? Color.green : Color.red).opacity(0.1))
-                    .cornerRadius(12)
+                    .padding(.horizontal, AppTheme.Spacing.lg)
                 }
+                .buttonStyle(NikePrimaryButtonStyle())
             }
-            .padding(.horizontal)
-            .padding(.bottom, 30)
+            .padding(.horizontal, AppTheme.Spacing.lg)
+            .padding(.bottom, AppTheme.Spacing.xxl)
         }
+        .background(AppTheme.Colors.backgroundPrimary)
         .navigationTitle("Live Match")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
@@ -254,6 +295,14 @@ struct MatchView: View {
         }
         .onDisappear {
             stopTimer()
+        }
+        .alert("Reset Current Game?", isPresented: $showingResetAlert) {
+            Button("Cancel", role: .cancel) { }
+            Button("Reset", role: .destructive) {
+                resetCurrentGame()
+            }
+        } message: {
+            Text("This will reset the current game points to 0-0. The game score will remain unchanged.")
         }
     }
     

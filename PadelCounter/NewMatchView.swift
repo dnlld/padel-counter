@@ -4,86 +4,141 @@ struct NewMatchView: View {
     @State private var gameName = ""
     @State private var opponentName = ""
     @Environment(\.presentationMode) var presentationMode
+    @FocusState private var gameNameFocused: Bool
+    @FocusState private var opponentNameFocused: Bool
     
     var body: some View {
-            VStack(spacing: 30) {
-                // Header
-                VStack(spacing: 15) {
-                    Image(systemName: "plus.circle.fill")
-                        .font(.system(size: 50))
-                        .foregroundColor(.blue)
-                    
-                    Text("New Match")
-                        .font(.largeTitle)
-                        .fontWeight(.bold)
-                        .foregroundColor(.primary)
-                    
-                    Text("Set up your padel match")
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
-                }
-                .padding(.top, 20)
-                
-                // Form fields
-                VStack(spacing: 20) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Game Name")
-                            .font(.headline)
-                            .foregroundColor(.primary)
-                        
-                        TextField("Enter match name", text: $gameName)
-                            .textFieldStyle(RoundedBorderTextFieldStyle())
-                            .font(.body)
-                    }
-                    
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Opponent Name")
-                            .font(.headline)
-                            .foregroundColor(.primary)
-                        
-                        TextField("Enter opponent name", text: $opponentName)
-                            .textFieldStyle(RoundedBorderTextFieldStyle())
-                            .font(.body)
-                    }
-                }
-                .padding(.horizontal, 30)
-                
+        VStack(spacing: 0) {
+            // Nike-style bold header
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.lg) {
                 Spacer()
+                    .frame(height: AppTheme.Spacing.xl)
                 
-                // Action buttons
-                VStack(spacing: 15) {
-                    NavigationLink(destination: MatchView(gameName: gameName, opponentName: opponentName)) {
-                        HStack {
-                            Image(systemName: "play.fill")
-                                .font(.title2)
-                            Text("Start Match")
-                                .font(.headline)
-                        }
-                        .foregroundColor(.white)
-                        .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(canStartMatch ? Color.blue : Color.gray)
-                        .cornerRadius(12)
-                    }
-                    .disabled(!canStartMatch)
-                    
-                    Button(action: {
-                        presentationMode.wrappedValue.dismiss()
-                    }) {
-                        Text("Cancel")
-                            .font(.headline)
-                            .foregroundColor(.blue)
-                            .frame(maxWidth: .infinity)
-                            .padding()
-                            .background(Color.blue.opacity(0.1))
-                            .cornerRadius(12)
-                    }
+                HStack {
+                    Text("NEW")
+                        .font(AppTheme.Typography.title())
+                        .foregroundColor(AppTheme.Colors.primary)
+                        .tracking(2)
+                    Spacer()
                 }
-                .padding(.horizontal, 30)
-                .padding(.bottom, 50)
+                
+                HStack {
+                    Text("MATCH")
+                        .font(AppTheme.Typography.title())
+                        .foregroundColor(AppTheme.Colors.primary)
+                        .tracking(2)
+                    Spacer()
+                }
+                
+                Rectangle()
+                    .fill(AppTheme.Colors.accent)
+                    .frame(width: 50, height: 3)
             }
-            .navigationTitle("New Match")
-            .navigationBarTitleDisplayMode(.large)
+            .padding(.horizontal, AppTheme.Spacing.lg)
+            .padding(.bottom, AppTheme.Spacing.xxl)
+            
+            // Clean, minimal form - Nike style
+            VStack(spacing: AppTheme.Spacing.xl) {
+                // Match Name Input
+                VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
+                    HStack {
+                        Text("MATCH NAME")
+                            .font(AppTheme.Typography.caption())
+                            .foregroundColor(AppTheme.Colors.secondaryText)
+                            .tracking(1)
+                        Spacer()
+                    }
+                    
+                    TextField("", text: $gameName)
+                        .font(AppTheme.Typography.body())
+                        .focused($gameNameFocused)
+                        .submitLabel(.next)
+                        .onSubmit {
+                            opponentNameFocused = true
+                        }
+                        .accessibilityLabel("Match name")
+                        .accessibilityHint("Enter a name for your match")
+                        .padding(.vertical, AppTheme.Spacing.md)
+                        .padding(.horizontal, 0)
+                    
+                    Rectangle()
+                        .fill(gameNameFocused ? AppTheme.Colors.primary : AppTheme.Colors.secondaryText)
+                        .frame(height: 2)
+                        .animation(.easeInOut(duration: 0.2), value: gameNameFocused)
+                }
+                
+                // Opponent Name Input
+                VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
+                    HStack {
+                        Text("OPPONENT")
+                            .font(AppTheme.Typography.caption())
+                            .foregroundColor(AppTheme.Colors.secondaryText)
+                            .tracking(1)
+                        Spacer()
+                    }
+                    
+                    TextField("", text: $opponentName)
+                        .font(AppTheme.Typography.body())
+                        .focused($opponentNameFocused)
+                        .submitLabel(.done)
+                        .accessibilityLabel("Opponent name")
+                        .accessibilityHint("Enter your opponent's name")
+                        .padding(.vertical, AppTheme.Spacing.md)
+                        .padding(.horizontal, 0)
+                    
+                    Rectangle()
+                        .fill(opponentNameFocused ? AppTheme.Colors.primary : AppTheme.Colors.secondaryText)
+                        .frame(height: 2)
+                        .animation(.easeInOut(duration: 0.2), value: opponentNameFocused)
+                }
+            }
+            .padding(.horizontal, AppTheme.Spacing.lg)
+            
+            Spacer()
+            
+            // Action buttons - Nike style
+            VStack(spacing: AppTheme.Spacing.md) {
+                NavigationLink(destination: MatchView(gameName: gameName, opponentName: opponentName)) {
+                    HStack {
+                        Text("START MATCH")
+                            .font(AppTheme.Typography.headline())
+                            .tracking(1)
+                        Spacer()
+                        Image(systemName: "arrow.right")
+                            .font(.system(size: 18, weight: .bold))
+                    }
+                    .padding(.horizontal, AppTheme.Spacing.lg)
+                }
+                .disabled(!canStartMatch)
+                .buttonStyle(NikePrimaryButtonStyle(isEnabled: canStartMatch))
+                .accessibilityLabel("Start match")
+                .accessibilityHint(canStartMatch ? "Start the match with the entered details" : "Enter both match name and opponent name to start")
+                
+                Button(action: {
+                    presentationMode.wrappedValue.dismiss()
+                }) {
+                    HStack {
+                        Text("CANCEL")
+                            .font(AppTheme.Typography.headline())
+                            .tracking(1)
+                        Spacer()
+                    }
+                    .padding(.horizontal, AppTheme.Spacing.lg)
+                }
+                .buttonStyle(NikeSecondaryButtonStyle())
+                .accessibilityLabel("Cancel")
+                .accessibilityHint("Cancel match creation and return to home screen")
+            }
+            .padding(.horizontal, AppTheme.Spacing.lg)
+            .padding(.bottom, AppTheme.Spacing.xxl)
+        }
+        .background(AppTheme.Colors.backgroundPrimary)
+        .navigationTitle("New Match")
+        .navigationBarTitleDisplayMode(.large)
+        .onTapGesture {
+            gameNameFocused = false
+            opponentNameFocused = false
+        }
     }
     
     private var canStartMatch: Bool {

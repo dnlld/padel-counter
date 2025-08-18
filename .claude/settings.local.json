@@ -4,7 +4,9 @@
       "Bash(mkdir:*)",
       "Bash(rm:*)",
       "Bash(xcodebuild:*)",
-      "WebSearch"
+      "WebSearch",
+      "Bash(find:*)",
+      "Bash(grep -q \"Theme.swift\" /Users/daniellindorfer/Builds/padel-counter/PadelCounter.xcodeproj/project.pbxproj)"
     ],
     "deny": []
   }
