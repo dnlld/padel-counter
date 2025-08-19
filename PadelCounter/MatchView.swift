@@ -12,6 +12,14 @@ struct PadelMatch {
     var isMatchComplete = false
     var winner: String? = nil
     
+    // Match tracking
+    let matchId = UUID()
+    let startTime = Date()
+    var pointHistory: [PointEvent] = []
+    var gameHistory: [GameScore] = []
+    var totalPlayerPoints = 0
+    var totalOpponentPoints = 0
+    
     func getPointDisplay(points: Int, isPlayer: Bool) -> String {
         if isTiebreak {
             return "\(points)"
@@ -46,6 +54,7 @@ struct MatchView: View {
     @State private var timer: Timer?
     @State private var useGoldenPoint = true
     @State private var showingResetAlert = false
+    @StateObject private var historyManager = MatchHistoryManager()
     
     var body: some View {
         VStack(spacing: 0) {
@@ -334,6 +343,10 @@ struct MatchView: View {
             match.playerPoints += 1
             checkGameWin()
         }
+        
+        // Track the point
+        match.totalPlayerPoints += 1
+        addPointToHistory(winner: .player)
     }
     
     private func opponentScores() {
@@ -344,6 +357,10 @@ struct MatchView: View {
             match.opponentPoints += 1
             checkGameWin()
         }
+        
+        // Track the point
+        match.totalOpponentPoints += 1
+        addPointToHistory(winner: .opponent)
     }
     
     private func checkGameWin() {
@@ -401,12 +418,34 @@ struct MatchView: View {
     }
     
     private func playerWinsGame() {
+        // Record the completed game
+        let gameScore = GameScore(
+            gameNumber: match.gameHistory.count + 1,
+            playerPoints: match.playerPoints,
+            opponentPoints: match.opponentPoints,
+            winner: .player,
+            isTiebreak: match.isTiebreak,
+            pointHistory: [] // Would need to track points within this game
+        )
+        match.gameHistory.append(gameScore)
+        
         match.playerGames += 1
         resetGamePoints()
         checkSetWin()
     }
     
     private func opponentWinsGame() {
+        // Record the completed game
+        let gameScore = GameScore(
+            gameNumber: match.gameHistory.count + 1,
+            playerPoints: match.playerPoints,
+            opponentPoints: match.opponentPoints,
+            winner: .opponent,
+            isTiebreak: match.isTiebreak,
+            pointHistory: [] // Would need to track points within this game
+        )
+        match.gameHistory.append(gameScore)
+        
         match.opponentGames += 1
         resetGamePoints()
         checkSetWin()
@@ -469,10 +508,12 @@ struct MatchView: View {
             match.isMatchComplete = true
             match.winner = "You"
             stopTimer()
+            saveMatchToHistory()
         } else if opponentSetsWon == 2 {
             match.isMatchComplete = true
             match.winner = opponentName
             stopTimer()
+            saveMatchToHistory()
         }
     }
     
@@ -480,6 +521,118 @@ struct MatchView: View {
         match.playerPoints = 0
         match.opponentPoints = 0
         match.isDeuce = false
+    }
+    
+    // MARK: - Match History Tracking
+    private func addPointToHistory(winner: GameWinner) {
+        let pointEvent = PointEvent(
+            id: UUID(),
+            timestamp: Date(),
+            winner: winner,
+            playerScore: match.getPointDisplay(points: match.playerPoints, isPlayer: true),
+            opponentScore: match.getPointDisplay(points: match.opponentPoints, isPlayer: false),
+            gameState: GameState(
+                playerGames: match.playerGames,
+                opponentGames: match.opponentGames,
+                playerSets: match.playerSets.count,
+                opponentSets: match.opponentSets.count,
+                isDeuce: match.isDeuce,
+                isTiebreak: match.isTiebreak
+            )
+        )
+        match.pointHistory.append(pointEvent)
+    }
+    
+    private func saveMatchToHistory() {
+        let players = MatchPlayers(
+            player: "You",
+            opponent: opponentName,
+            matchName: gameName
+        )
+        
+        let endTime = Date()
+        let matchHistory = createMatchHistory(players: players, endTime: endTime)
+        historyManager.saveMatch(matchHistory)
+    }
+    
+    private func createMatchHistory(players: MatchPlayers, endTime: Date) -> MatchHistory {
+        // Create set scores from match data
+        let sets = createSetScores()
+        
+        // Calculate comprehensive statistics
+        let statistics = calculateMatchStatistics()
+        
+        let finalScore = MatchScore(
+            sets: sets,
+            playerSetsWon: match.playerSets.count,
+            opponentSetsWon: match.opponentSets.count,
+            totalGamesPlayer: match.playerSets.reduce(0, +),
+            totalGamesOpponent: match.opponentSets.reduce(0, +),
+            totalPointsPlayer: match.totalPlayerPoints,
+            totalPointsOpponent: match.totalOpponentPoints
+        )
+        
+        return MatchHistory(
+            id: match.matchId,
+            startTime: match.startTime,
+            endTime: endTime,
+            status: .finished,
+            players: players,
+            rules: MatchRules(useGoldenPoint: useGoldenPoint),
+            finalScore: finalScore,
+            statistics: statistics
+        )
+    }
+    
+    private func createSetScores() -> [SetScore] {
+        var sets: [SetScore] = []
+        
+        for (index, playerGamesInSet) in match.playerSets.enumerated() {
+            let opponentGamesInSet = index < match.opponentSets.count ? match.opponentSets[index] : 0
+            
+            let setScore = SetScore(
+                setNumber: index + 1,
+                playerGames: playerGamesInSet,
+                opponentGames: opponentGamesInSet,
+                games: [] // Could be enhanced to track individual games within sets
+            )
+            sets.append(setScore)
+        }
+        
+        return sets
+    }
+    
+    private func calculateMatchStatistics() -> MatchStatistics {
+        let totalPoints = match.pointHistory.count
+        let playerPoints = match.pointHistory.filter { $0.winner == .player }.count
+        let opponentPoints = match.pointHistory.filter { $0.winner == .opponent }.count
+        
+        let totalGames = match.gameHistory.count
+        let playerGames = match.gameHistory.filter { $0.winner == .player }.count
+        let opponentGames = match.gameHistory.filter { $0.winner == .opponent }.count
+        
+        let tiebreaksPlayed = match.gameHistory.filter { $0.isTiebreak }.count
+        let deuceGames = match.pointHistory.filter { $0.gameState.isDeuce }.count
+        
+        return MatchStatistics(
+            totalPointsPlayed: totalPoints,
+            playerPointsWon: playerPoints,
+            opponentPointsWon: opponentPoints,
+            playerPointWinPercentage: totalPoints > 0 ? Double(playerPoints) / Double(totalPoints) * 100 : 0,
+            totalGamesPlayed: totalGames,
+            playerGamesWon: playerGames,
+            opponentGamesWon: opponentGames,
+            playerGameWinPercentage: totalGames > 0 ? Double(playerGames) / Double(totalGames) * 100 : 0,
+            playerSetsWon: match.playerSets.count,
+            opponentSetsWon: match.opponentSets.count,
+            longestGamePoints: match.gameHistory.map { $0.pointHistory.count }.max() ?? 0,
+            tiebreaksPlayed: tiebreaksPlayed,
+            deuceGames: deuceGames,
+            goldenPointsPlayed: 0, // Would need specific tracking for golden points
+            averagePointsPerGame: totalGames > 0 ? Double(totalPoints) / Double(totalGames) : 0,
+            averageGamesPerSet: (match.playerSets.count + match.opponentSets.count) > 0 ? Double(totalGames) / Double(match.playerSets.count + match.opponentSets.count) : 0,
+            matchEfficiency: totalPoints > 0 ? Double(playerPoints) / Double(totalPoints) : 0
+        )
     }
 }
 

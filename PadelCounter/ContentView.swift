@@ -192,9 +192,7 @@ struct ContentView: View {
                     .accessibilityLabel("Join match")
                     .accessibilityHint("Join an existing match using QR code")
                     
-                    Button(action: {
-                        print("Match History tapped")
-                    }) {
+                    NavigationLink(destination: MatchHistoryView()) {
                         HStack {
                             Text("HISTORY")
                                 .font(AppTheme.Typography.headline())
