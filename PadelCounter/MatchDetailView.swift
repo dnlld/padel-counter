@@ -162,6 +162,13 @@ struct ScoreDetailView: View {
                             .foregroundColor(AppTheme.Colors.opponentColor)
                     }
                 }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, AppTheme.Spacing.xl)
+                .padding(.horizontal, AppTheme.Spacing.lg)
+                .background(
+                    RoundedRectangle(cornerRadius: 16)
+                        .fill(Color.gray.opacity(0.1))
+                )
                 
                 // Winner banner
                 Text(match.winner == "You" ? "YOU WON!" : match.winner == "Draw" ? "DRAW" : "\(match.players.opponent.uppercased()) WON")
