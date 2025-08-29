@@ -13,24 +13,16 @@ struct MatchDetailView: View {
                     .frame(height: AppTheme.Spacing.xl)
                 
                 HStack {
-                    Text("MATCH")
-                        .font(AppTheme.Typography.title())
+                    Text("MATCH DETAILS")
+                        .font(AppTheme.Typography.headline())
                         .foregroundColor(AppTheme.Colors.primary)
-                        .tracking(2)
-                    Spacer()
-                }
-                
-                HStack {
-                    Text("DETAILS")
-                        .font(AppTheme.Typography.title())
-                        .foregroundColor(AppTheme.Colors.primary)
-                        .tracking(2)
+                        .tracking(1)
                     Spacer()
                 }
                 
                 Rectangle()
                     .fill(AppTheme.Colors.accent)
-                    .frame(width: 60, height: 3)
+                    .frame(width: 40, height: 2)
                 
                 // Match info
                 VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {

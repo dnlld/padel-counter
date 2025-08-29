@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct PadelMatch {
     var playerSets: [Int] = []
@@ -56,6 +57,19 @@ struct MatchView: View {
     @State private var showingResetAlert = false
     @StateObject private var historyManager = MatchHistoryManager()
     
+    // Computed properties for sets won
+    private var playerSetsWonCount: Int {
+        zip(match.playerSets, match.opponentSets).reduce(0) { count, games in
+            return count + (games.0 > games.1 ? 1 : 0)
+        }
+    }
+    
+    private var opponentSetsWonCount: Int {
+        zip(match.playerSets, match.opponentSets).reduce(0) { count, games in
+            return count + (games.1 > games.0 ? 1 : 0)
+        }
+    }
+    
     var body: some View {
         VStack(spacing: 0) {
             // Nike-style header with timer
@@ -82,22 +96,67 @@ struct MatchView: View {
                     }
                 }
                 
-                // Winner announcement - Nike style
+                // Winner announcement and stats - Nike style
                 if match.isMatchComplete, let winner = match.winner {
-                    VStack(spacing: AppTheme.Spacing.sm) {
-                        Text("WINNER")
-                            .font(AppTheme.Typography.caption())
-                            .foregroundColor(AppTheme.Colors.secondaryText)
-                            .tracking(2)
+                    VStack(spacing: AppTheme.Spacing.lg) {
+                        // Winner announcement
+                        VStack(spacing: AppTheme.Spacing.sm) {
+                            Text("MATCH COMPLETE")
+                                .font(AppTheme.Typography.caption())
+                                .foregroundColor(AppTheme.Colors.secondaryText)
+                                .tracking(2)
+                            
+                            Text(winner.uppercased())
+                                .font(AppTheme.Typography.title())
+                                .foregroundColor(AppTheme.Colors.primary)
+                                .tracking(2)
+                            
+                            Text("WINS!")
+                                .font(AppTheme.Typography.headline())
+                                .foregroundColor(AppTheme.Colors.accent)
+                                .tracking(1)
+                            
+                            Rectangle()
+                                .fill(AppTheme.Colors.accent)
+                                .frame(width: 80, height: 4)
+                        }
                         
-                        Text(winner.uppercased())
-                            .font(AppTheme.Typography.title())
-                            .foregroundColor(AppTheme.Colors.primary)
-                            .tracking(2)
-                        
-                        Rectangle()
-                            .fill(AppTheme.Colors.accent)
-                            .frame(width: 80, height: 4)
+                        // Match summary stats
+                        VStack(spacing: AppTheme.Spacing.md) {
+                            Text("MATCH SUMMARY")
+                                .font(AppTheme.Typography.caption())
+                                .foregroundColor(AppTheme.Colors.secondaryText)
+                                .tracking(2)
+                            
+                            HStack(spacing: AppTheme.Spacing.xl) {
+                                VStack(spacing: AppTheme.Spacing.xs) {
+                                    Text("SETS")
+                                        .font(AppTheme.Typography.caption())
+                                        .foregroundColor(AppTheme.Colors.secondaryText)
+                                    Text("\(playerSetsWonCount)-\(opponentSetsWonCount)")
+                                        .font(AppTheme.Typography.headline())
+                                        .foregroundColor(AppTheme.Colors.primary)
+                                }
+                                
+                                VStack(spacing: AppTheme.Spacing.xs) {
+                                    Text("GAMES")
+                                        .font(AppTheme.Typography.caption())
+                                        .foregroundColor(AppTheme.Colors.secondaryText)
+                                    Text("\(match.playerSets.reduce(0, +))-\(match.opponentSets.reduce(0, +))")
+                                        .font(AppTheme.Typography.headline())
+                                        .foregroundColor(AppTheme.Colors.primary)
+                                }
+                                
+                                VStack(spacing: AppTheme.Spacing.xs) {
+                                    Text("DURATION")
+                                        .font(AppTheme.Typography.caption())
+                                        .foregroundColor(AppTheme.Colors.secondaryText)
+                                    Text(formatTime(elapsedTime))
+                                        .font(AppTheme.Typography.headline())
+                                        .foregroundColor(AppTheme.Colors.primary)
+                                }
+                            }
+                        }
                     }
                     .padding(.vertical, AppTheme.Spacing.lg)
                 }
@@ -128,21 +187,42 @@ struct MatchView: View {
                                 .font(AppTheme.Typography.scoreDisplay())
                                 .foregroundColor(AppTheme.Colors.playerColor)
                                 .accessibilityLabel("You score: \(match.getPointDisplay(points: match.playerPoints, isPlayer: true))")
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.5)
+                                .frame(minWidth: 100, minHeight: 80)
                             
-                            // Score button
-                            Button(action: { playerScores() }) {
-                                Rectangle()
-                                    .fill(AppTheme.Colors.playerColor)
-                                    .frame(width: 80, height: 60)
-                                    .overlay(
-                                        Image(systemName: "plus")
-                                            .font(.system(size: 24, weight: .bold))
-                                            .foregroundColor(.white)
-                                    )
+                            // Score buttons
+                            HStack(spacing: AppTheme.Spacing.md) {
+                                // Minus button
+                                Button(action: { playerLosesPoint() }) {
+                                    Rectangle()
+                                        .fill(AppTheme.Colors.playerColor.opacity(0.7))
+                                        .frame(width: 50, height: 50)
+                                        .overlay(
+                                            Image(systemName: "minus")
+                                                .font(.system(size: 20, weight: .bold))
+                                                .foregroundColor(.white)
+                                        )
+                                }
+                                .disabled(match.isMatchComplete || !canSubtractPlayerPoint())
+                                .accessibilityLabel("Remove point from you")
+                                .accessibilityHint("Tap to subtract a point from your score")
+                                
+                                // Plus button
+                                Button(action: { playerScores() }) {
+                                    Rectangle()
+                                        .fill(AppTheme.Colors.playerColor)
+                                        .frame(width: 80, height: 60)
+                                        .overlay(
+                                            Image(systemName: "plus")
+                                                .font(.system(size: 24, weight: .bold))
+                                                .foregroundColor(.white)
+                                        )
+                                }
+                                .disabled(match.isMatchComplete)
+                                .accessibilityLabel("You score button")
+                                .accessibilityHint("Tap to add a point for You")
                             }
-                            .disabled(match.isMatchComplete)
-                            .accessibilityLabel("You score button")
-                            .accessibilityHint("Tap to add a point for You")
                         }
                         
                         // VS divider
@@ -162,21 +242,42 @@ struct MatchView: View {
                                 .font(AppTheme.Typography.scoreDisplay())
                                 .foregroundColor(AppTheme.Colors.opponentColor)
                                 .accessibilityLabel("\(opponentName) score: \(match.getPointDisplay(points: match.opponentPoints, isPlayer: false))")
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.5)
+                                .frame(minWidth: 100, minHeight: 80)
                             
-                            // Score button
-                            Button(action: { opponentScores() }) {
-                                Rectangle()
-                                    .fill(AppTheme.Colors.opponentColor)
-                                    .frame(width: 80, height: 60)
-                                    .overlay(
-                                        Image(systemName: "plus")
-                                            .font(.system(size: 24, weight: .bold))
-                                            .foregroundColor(.white)
-                                    )
+                            // Score buttons
+                            HStack(spacing: AppTheme.Spacing.md) {
+                                // Minus button
+                                Button(action: { opponentLosesPoint() }) {
+                                    Rectangle()
+                                        .fill(AppTheme.Colors.opponentColor.opacity(0.7))
+                                        .frame(width: 50, height: 50)
+                                        .overlay(
+                                            Image(systemName: "minus")
+                                                .font(.system(size: 20, weight: .bold))
+                                                .foregroundColor(.white)
+                                        )
+                                }
+                                .disabled(match.isMatchComplete || !canSubtractOpponentPoint())
+                                .accessibilityLabel("Remove point from \(opponentName)")
+                                .accessibilityHint("Tap to subtract a point from \(opponentName)'s score")
+                                
+                                // Plus button
+                                Button(action: { opponentScores() }) {
+                                    Rectangle()
+                                        .fill(AppTheme.Colors.opponentColor)
+                                        .frame(width: 80, height: 60)
+                                        .overlay(
+                                            Image(systemName: "plus")
+                                                .font(.system(size: 24, weight: .bold))
+                                                .foregroundColor(.white)
+                                        )
+                                }
+                                .disabled(match.isMatchComplete)
+                                .accessibilityLabel("\(opponentName) score button")
+                                .accessibilityHint("Tap to add a point for \(opponentName)")
                             }
-                            .disabled(match.isMatchComplete)
-                            .accessibilityLabel("\(opponentName) score button")
-                            .accessibilityHint("Tap to add a point for \(opponentName)")
                         }
                     }
                     
@@ -239,7 +340,7 @@ struct MatchView: View {
                             Text("YOU")
                                 .font(AppTheme.Typography.caption())
                                 .foregroundColor(AppTheme.Colors.playerColor)
-                            Text("\(match.playerSets.count)")
+                            Text("\(playerSetsWonCount)")
                                 .font(AppTheme.Typography.title())
                                 .foregroundColor(AppTheme.Colors.playerColor)
                         }
@@ -252,7 +353,7 @@ struct MatchView: View {
                             Text(opponentName.uppercased())
                                 .font(AppTheme.Typography.caption())
                                 .foregroundColor(AppTheme.Colors.opponentColor)
-                            Text("\(match.opponentSets.count)")
+                            Text("\(opponentSetsWonCount)")
                                 .font(AppTheme.Typography.title())
                                 .foregroundColor(AppTheme.Colors.opponentColor)
                         }
@@ -282,11 +383,11 @@ struct MatchView: View {
                     presentationMode.wrappedValue.dismiss()
                 }) {
                     HStack {
-                        Text(match.isMatchComplete ? "FINISH MATCH" : "EXIT MATCH")
+                        Text(match.isMatchComplete ? "BACK TO HOME" : "EXIT MATCH")
                             .font(AppTheme.Typography.headline())
                             .tracking(1)
                         Spacer()
-                        Image(systemName: "arrow.right")
+                        Image(systemName: match.isMatchComplete ? "house" : "arrow.right")
                             .font(.system(size: 18, weight: .bold))
                     }
                     .padding(.horizontal, AppTheme.Spacing.lg)
@@ -430,6 +531,11 @@ struct MatchView: View {
         match.gameHistory.append(gameScore)
         
         match.playerGames += 1
+        
+        // Haptic feedback for game won
+        let impactFeedback = UIImpactFeedbackGenerator(style: .medium)
+        impactFeedback.impactOccurred()
+        
         resetGamePoints()
         checkSetWin()
     }
@@ -447,6 +553,11 @@ struct MatchView: View {
         match.gameHistory.append(gameScore)
         
         match.opponentGames += 1
+        
+        // Haptic feedback for game won
+        let impactFeedback = UIImpactFeedbackGenerator(style: .medium)
+        impactFeedback.impactOccurred()
+        
         resetGamePoints()
         checkSetWin()
     }
@@ -483,8 +594,11 @@ struct MatchView: View {
     }
     
     private func playerWinsSet() {
+        // Record the games won in this set for both players
         match.playerSets.append(match.playerGames)
         match.opponentSets.append(match.opponentGames)
+        
+        // Reset games for next set
         match.playerGames = 0
         match.opponentGames = 0
         match.isTiebreak = false
@@ -492,8 +606,11 @@ struct MatchView: View {
     }
     
     private func opponentWinsSet() {
+        // Record the games won in this set for both players
         match.playerSets.append(match.playerGames)
         match.opponentSets.append(match.opponentGames)
+        
+        // Reset games for next set
         match.playerGames = 0
         match.opponentGames = 0
         match.isTiebreak = false
@@ -501,8 +618,13 @@ struct MatchView: View {
     }
     
     private func checkMatchWin() {
-        let playerSetsWon = match.playerSets.count
-        let opponentSetsWon = match.opponentSets.count
+        // Count how many sets each player has won
+        let playerSetsWon = zip(match.playerSets, match.opponentSets).reduce(0) { count, games in
+            return count + (games.0 > games.1 ? 1 : 0)
+        }
+        let opponentSetsWon = zip(match.playerSets, match.opponentSets).reduce(0) { count, games in
+            return count + (games.1 > games.0 ? 1 : 0)
+        }
         
         if playerSetsWon == 2 {
             match.isMatchComplete = true
@@ -521,6 +643,67 @@ struct MatchView: View {
         match.playerPoints = 0
         match.opponentPoints = 0
         match.isDeuce = false
+    }
+    
+    // MARK: - Point Subtraction Logic
+    private func playerLosesPoint() {
+        guard canSubtractPlayerPoint() else { return }
+        
+        if match.isTiebreak {
+            match.playerPoints -= 1
+        } else {
+            match.playerPoints -= 1
+            // Reset deuce state if we go below deuce threshold
+            if match.playerPoints < 3 || match.opponentPoints < 3 {
+                match.isDeuce = false
+            } else if match.playerPoints >= 3 && match.opponentPoints >= 3 {
+                match.isDeuce = true
+            }
+        }
+        
+        // Subtract from total points and remove from history
+        match.totalPlayerPoints = max(0, match.totalPlayerPoints - 1)
+        removeLastPlayerPointFromHistory()
+    }
+    
+    private func opponentLosesPoint() {
+        guard canSubtractOpponentPoint() else { return }
+        
+        if match.isTiebreak {
+            match.opponentPoints -= 1
+        } else {
+            match.opponentPoints -= 1
+            // Reset deuce state if we go below deuce threshold
+            if match.playerPoints < 3 || match.opponentPoints < 3 {
+                match.isDeuce = false
+            } else if match.playerPoints >= 3 && match.opponentPoints >= 3 {
+                match.isDeuce = true
+            }
+        }
+        
+        // Subtract from total points and remove from history
+        match.totalOpponentPoints = max(0, match.totalOpponentPoints - 1)
+        removeLastOpponentPointFromHistory()
+    }
+    
+    private func canSubtractPlayerPoint() -> Bool {
+        return match.playerPoints > 0 && !match.isMatchComplete
+    }
+    
+    private func canSubtractOpponentPoint() -> Bool {
+        return match.opponentPoints > 0 && !match.isMatchComplete
+    }
+    
+    private func removeLastPlayerPointFromHistory() {
+        if let lastIndex = match.pointHistory.lastIndex(where: { $0.winner == .player }) {
+            match.pointHistory.remove(at: lastIndex)
+        }
+    }
+    
+    private func removeLastOpponentPointFromHistory() {
+        if let lastIndex = match.pointHistory.lastIndex(where: { $0.winner == .opponent }) {
+            match.pointHistory.remove(at: lastIndex)
+        }
     }
     
     // MARK: - Match History Tracking
@@ -564,8 +747,8 @@ struct MatchView: View {
         
         let finalScore = MatchScore(
             sets: sets,
-            playerSetsWon: match.playerSets.count,
-            opponentSetsWon: match.opponentSets.count,
+            playerSetsWon: playerSetsWonCount,
+            opponentSetsWon: opponentSetsWonCount,
             totalGamesPlayer: match.playerSets.reduce(0, +),
             totalGamesOpponent: match.opponentSets.reduce(0, +),
             totalPointsPlayer: match.totalPlayerPoints,
@@ -623,8 +806,8 @@ struct MatchView: View {
             playerGamesWon: playerGames,
             opponentGamesWon: opponentGames,
             playerGameWinPercentage: totalGames > 0 ? Double(playerGames) / Double(totalGames) * 100 : 0,
-            playerSetsWon: match.playerSets.count,
-            opponentSetsWon: match.opponentSets.count,
+            playerSetsWon: playerSetsWonCount,
+            opponentSetsWon: opponentSetsWonCount,
             longestGamePoints: match.gameHistory.map { $0.pointHistory.count }.max() ?? 0,
             tiebreaksPlayed: tiebreaksPlayed,
             deuceGames: deuceGames,

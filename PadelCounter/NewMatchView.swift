@@ -49,7 +49,7 @@ struct NewMatchView: View {
                         Spacer()
                     }
                     
-                    TextField("", text: $gameName)
+                    TextField("Enter match name", text: $gameName)
                         .font(AppTheme.Typography.body())
                         .focused($gameNameFocused)
                         .submitLabel(.next)
@@ -59,12 +59,16 @@ struct NewMatchView: View {
                         .accessibilityLabel("Match name")
                         .accessibilityHint("Enter a name for your match")
                         .padding(.vertical, AppTheme.Spacing.md)
-                        .padding(.horizontal, 0)
+                        .padding(.horizontal, AppTheme.Spacing.md)
+                        .background(
+                            RoundedRectangle(cornerRadius: 8)
+                                .fill(AppTheme.Colors.backgroundSecondary)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 8)
+                                .stroke(gameNameFocused ? AppTheme.Colors.primary : Color.clear, lineWidth: 2)
+                        )
                     
-                    Rectangle()
-                        .fill(gameNameFocused ? AppTheme.Colors.primary : AppTheme.Colors.secondaryText)
-                        .frame(height: 2)
-                        .animation(.easeInOut(duration: 0.2), value: gameNameFocused)
                 }
                 
                 // Opponent Name Input
@@ -77,19 +81,23 @@ struct NewMatchView: View {
                         Spacer()
                     }
                     
-                    TextField("", text: $opponentName)
+                    TextField("Enter opponent name", text: $opponentName)
                         .font(AppTheme.Typography.body())
                         .focused($opponentNameFocused)
                         .submitLabel(.done)
                         .accessibilityLabel("Opponent name")
                         .accessibilityHint("Enter your opponent's name")
                         .padding(.vertical, AppTheme.Spacing.md)
-                        .padding(.horizontal, 0)
+                        .padding(.horizontal, AppTheme.Spacing.md)
+                        .background(
+                            RoundedRectangle(cornerRadius: 8)
+                                .fill(AppTheme.Colors.backgroundSecondary)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 8)
+                                .stroke(opponentNameFocused ? AppTheme.Colors.primary : Color.clear, lineWidth: 2)
+                        )
                     
-                    Rectangle()
-                        .fill(opponentNameFocused ? AppTheme.Colors.primary : AppTheme.Colors.secondaryText)
-                        .frame(height: 2)
-                        .animation(.easeInOut(duration: 0.2), value: opponentNameFocused)
                 }
             }
             .padding(.horizontal, AppTheme.Spacing.lg)
