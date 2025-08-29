@@ -55,7 +55,9 @@ struct MatchView: View {
     @State private var timer: Timer?
     @State private var useGoldenPoint = true
     @State private var showingResetAlert = false
+    @State private var showingFinishMatchAlert = false
     @StateObject private var historyManager = MatchHistoryManager()
+    @StateObject private var watchConnectivity = PhoneConnectivityManager.shared
     
     // Computed properties for sets won
     private var playerSetsWonCount: Int {
@@ -380,10 +382,14 @@ struct MatchView: View {
                 }
                 
                 Button(action: {
-                    presentationMode.wrappedValue.dismiss()
+                    if match.isMatchComplete {
+                        presentationMode.wrappedValue.dismiss()
+                    } else {
+                        showingFinishMatchAlert = true
+                    }
                 }) {
                     HStack {
-                        Text(match.isMatchComplete ? "BACK TO HOME" : "EXIT MATCH")
+                        Text(match.isMatchComplete ? "BACK TO HOME" : "FINISH MATCH")
                             .font(AppTheme.Typography.headline())
                             .tracking(1)
                         Spacer()
@@ -402,9 +408,15 @@ struct MatchView: View {
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             startTimer()
+            // Send match start to Watch
+            watchConnectivity.sendMatchStart(matchName: gameName, opponentName: opponentName)
         }
         .onDisappear {
             stopTimer()
+            // Send match end to Watch when leaving
+            if match.isMatchComplete {
+                watchConnectivity.sendMatchEnd()
+            }
         }
         .alert("Reset Current Game?", isPresented: $showingResetAlert) {
             Button("Cancel", role: .cancel) { }
@@ -413,6 +425,14 @@ struct MatchView: View {
             }
         } message: {
             Text("This will reset the current game points to 0-0. The game score will remain unchanged.")
+        }
+        .alert("Finish Match?", isPresented: $showingFinishMatchAlert) {
+            Button("Cancel", role: .cancel) { }
+            Button("Finish Match", role: .destructive) {
+                finishMatchEarly()
+            }
+        } message: {
+            Text("Are you sure you want to end this match? The match will be saved to your history.")
         }
     }
     
@@ -448,6 +468,9 @@ struct MatchView: View {
         // Track the point
         match.totalPlayerPoints += 1
         addPointToHistory(winner: .player)
+        
+        // Send update to Watch
+        sendMatchUpdateToWatch()
     }
     
     private func opponentScores() {
@@ -462,6 +485,9 @@ struct MatchView: View {
         // Track the point
         match.totalOpponentPoints += 1
         addPointToHistory(winner: .opponent)
+        
+        // Send update to Watch
+        sendMatchUpdateToWatch()
     }
     
     private func checkGameWin() {
@@ -645,6 +671,12 @@ struct MatchView: View {
         match.isDeuce = false
     }
     
+    private func finishMatchEarly() {
+        stopTimer()
+        saveIncompleteMatchToHistory()
+        presentationMode.wrappedValue.dismiss()
+    }
+    
     // MARK: - Point Subtraction Logic
     private func playerLosesPoint() {
         guard canSubtractPlayerPoint() else { return }
@@ -664,6 +696,9 @@ struct MatchView: View {
         // Subtract from total points and remove from history
         match.totalPlayerPoints = max(0, match.totalPlayerPoints - 1)
         removeLastPlayerPointFromHistory()
+        
+        // Send update to Watch
+        sendMatchUpdateToWatch()
     }
     
     private func opponentLosesPoint() {
@@ -684,6 +719,9 @@ struct MatchView: View {
         // Subtract from total points and remove from history
         match.totalOpponentPoints = max(0, match.totalOpponentPoints - 1)
         removeLastOpponentPointFromHistory()
+        
+        // Send update to Watch
+        sendMatchUpdateToWatch()
     }
     
     private func canSubtractPlayerPoint() -> Bool {
@@ -704,6 +742,25 @@ struct MatchView: View {
         if let lastIndex = match.pointHistory.lastIndex(where: { $0.winner == .opponent }) {
             match.pointHistory.remove(at: lastIndex)
         }
+    }
+    
+    // MARK: - Watch Communication
+    private func sendMatchUpdateToWatch() {
+        watchConnectivity.sendMatchUpdate(
+            matchName: gameName,
+            opponentName: opponentName,
+            playerPointDisplay: match.getPointDisplay(points: match.playerPoints, isPlayer: true),
+            opponentPointDisplay: match.getPointDisplay(points: match.opponentPoints, isPlayer: false),
+            playerGames: match.playerGames,
+            opponentGames: match.opponentGames,
+            playerSetsWon: playerSetsWonCount,
+            opponentSetsWon: opponentSetsWonCount,
+            isDeuce: match.isDeuce,
+            isTiebreak: match.isTiebreak,
+            isMatchComplete: match.isMatchComplete,
+            winner: match.winner,
+            formattedDuration: formatTime(elapsedTime)
+        )
     }
     
     // MARK: - Match History Tracking
@@ -738,6 +795,18 @@ struct MatchView: View {
         historyManager.saveMatch(matchHistory)
     }
     
+    private func saveIncompleteMatchToHistory() {
+        let players = MatchPlayers(
+            player: "You",
+            opponent: opponentName,
+            matchName: gameName
+        )
+        
+        let endTime = Date()
+        let matchHistory = createIncompleteMatchHistory(players: players, endTime: endTime)
+        historyManager.saveMatch(matchHistory)
+    }
+    
     private func createMatchHistory(players: MatchPlayers, endTime: Date) -> MatchHistory {
         // Create set scores from match data
         let sets = createSetScores()
@@ -767,6 +836,35 @@ struct MatchView: View {
         )
     }
     
+    private func createIncompleteMatchHistory(players: MatchPlayers, endTime: Date) -> MatchHistory {
+        // Create set scores from match data (including current incomplete set if any games played)
+        let sets = createIncompleteSetScores()
+        
+        // Calculate statistics for incomplete match
+        let statistics = calculateMatchStatistics()
+        
+        let finalScore = MatchScore(
+            sets: sets,
+            playerSetsWon: playerSetsWonCount,
+            opponentSetsWon: opponentSetsWonCount,
+            totalGamesPlayer: match.playerSets.reduce(0, +) + match.playerGames,
+            totalGamesOpponent: match.opponentSets.reduce(0, +) + match.opponentGames,
+            totalPointsPlayer: match.totalPlayerPoints,
+            totalPointsOpponent: match.totalOpponentPoints
+        )
+        
+        return MatchHistory(
+            id: match.matchId,
+            startTime: match.startTime,
+            endTime: endTime,
+            status: .abandoned,
+            players: players,
+            rules: MatchRules(useGoldenPoint: useGoldenPoint),
+            finalScore: finalScore,
+            statistics: statistics
+        )
+    }
+    
     private func createSetScores() -> [SetScore] {
         var sets: [SetScore] = []
         
@@ -780,6 +878,37 @@ struct MatchView: View {
                 games: [] // Could be enhanced to track individual games within sets
             )
             sets.append(setScore)
+        }
+        
+        return sets
+    }
+    
+    private func createIncompleteSetScores() -> [SetScore] {
+        var sets: [SetScore] = []
+        
+        // Add completed sets
+        for (index, playerGamesInSet) in match.playerSets.enumerated() {
+            let opponentGamesInSet = index < match.opponentSets.count ? match.opponentSets[index] : 0
+            
+            let setScore = SetScore(
+                setNumber: index + 1,
+                playerGames: playerGamesInSet,
+                opponentGames: opponentGamesInSet,
+                games: []
+            )
+            sets.append(setScore)
+        }
+        
+        // Add current incomplete set if any games have been played
+        if match.playerGames > 0 || match.opponentGames > 0 {
+            let currentSetNumber = match.playerSets.count + 1
+            let currentSetScore = SetScore(
+                setNumber: currentSetNumber,
+                playerGames: match.playerGames,
+                opponentGames: match.opponentGames,
+                games: []
+            )
+            sets.append(currentSetScore)
         }
         
         return sets

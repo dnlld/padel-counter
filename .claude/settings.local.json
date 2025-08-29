@@ -6,7 +6,8 @@
       "Bash(xcodebuild:*)",
       "WebSearch",
       "Bash(find:*)",
-      "Bash(grep -q \"Theme.swift\" /Users/daniellindorfer/Builds/padel-counter/PadelCounter.xcodeproj/project.pbxproj)"
+      "Bash(grep -q \"Theme.swift\" /Users/daniellindorfer/Builds/padel-counter/PadelCounter.xcodeproj/project.pbxproj)",
+      "Bash(grep:*)"
     ],
     "deny": []
   }

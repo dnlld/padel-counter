@@ -6,10 +6,29 @@ struct MatchHistoryView: View {
     
     var body: some View {
         VStack(spacing: 0) {
-            // Nike-style header
+            // Nike-style header with back button
             VStack(alignment: .leading, spacing: AppTheme.Spacing.lg) {
                 Spacer()
                     .frame(height: AppTheme.Spacing.xl)
+                
+                // Back button
+                HStack {
+                    Button(action: {
+                        presentationMode.wrappedValue.dismiss()
+                    }) {
+                        HStack(spacing: AppTheme.Spacing.sm) {
+                            Image(systemName: "chevron.left")
+                                .font(.system(size: 16, weight: .medium))
+                                .foregroundColor(AppTheme.Colors.primary)
+                            Text("BACK")
+                                .font(AppTheme.Typography.caption())
+                                .foregroundColor(AppTheme.Colors.primary)
+                                .tracking(1)
+                        }
+                    }
+                    Spacer()
+                }
+                .padding(.bottom, AppTheme.Spacing.sm)
                 
                 HStack {
                     Text("MATCH")
@@ -106,28 +125,10 @@ struct MatchHistoryView: View {
                             .buttonStyle(PlainButtonStyle())
                         }
                     }
-                    .padding(.horizontal, AppTheme.Spacing.lg)
+                    .padding(.horizontal, 16)
                     .padding(.bottom, AppTheme.Spacing.xxl)
                 }
             }
-            
-            // Back button
-            Button(action: {
-                presentationMode.wrappedValue.dismiss()
-            }) {
-                HStack {
-                    Text("BACK")
-                        .font(AppTheme.Typography.headline())
-                        .tracking(1)
-                    Spacer()
-                    Image(systemName: "arrow.left")
-                        .font(.system(size: 18, weight: .bold))
-                }
-                .padding(.horizontal, AppTheme.Spacing.lg)
-            }
-            .buttonStyle(NikeSecondaryButtonStyle())
-            .padding(.horizontal, AppTheme.Spacing.lg)
-            .padding(.bottom, AppTheme.Spacing.xxl)
         }
         .background(AppTheme.Colors.backgroundPrimary)
         .navigationTitle("Match History")
@@ -140,69 +141,63 @@ struct MatchHistoryRow: View {
     let match: MatchHistory
     
     var body: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: AppTheme.Spacing.md) {
-                // Match info
-                VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
-                    Text(match.players.matchName.uppercased())
-                        .font(AppTheme.Typography.headline())
-                        .foregroundColor(AppTheme.Colors.primary)
-                        .tracking(1)
-                        .lineLimit(1)
-                    
-                    Text("vs \(match.players.opponent)".uppercased())
+        HStack(spacing: AppTheme.Spacing.md) {
+            // Match info
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                Text(match.players.matchName.uppercased())
+                    .font(AppTheme.Typography.headline())
+                    .foregroundColor(AppTheme.Colors.primary)
+                    .tracking(1)
+                    .lineLimit(1)
+                
+                Text("vs \(match.players.opponent)".uppercased())
+                    .font(AppTheme.Typography.caption())
+                    .foregroundColor(AppTheme.Colors.secondaryText)
+                    .tracking(1)
+                
+                HStack(spacing: AppTheme.Spacing.sm) {
+                    Text(match.startTime.formatted(date: .abbreviated, time: .omitted))
                         .font(AppTheme.Typography.caption())
                         .foregroundColor(AppTheme.Colors.secondaryText)
-                        .tracking(1)
                     
-                    HStack(spacing: AppTheme.Spacing.sm) {
-                        Text(match.startTime.formatted(date: .abbreviated, time: .omitted))
-                            .font(AppTheme.Typography.caption())
-                            .foregroundColor(AppTheme.Colors.secondaryText)
-                        
-                        Text("•")
-                            .font(AppTheme.Typography.caption())
-                            .foregroundColor(AppTheme.Colors.secondaryText)
-                        
-                        Text(match.formattedDuration)
-                            .font(AppTheme.Typography.caption())
-                            .foregroundColor(AppTheme.Colors.secondaryText)
-                    }
-                }
-                
-                Spacer()
-                
-                // Score and result
-                VStack(alignment: .trailing, spacing: AppTheme.Spacing.xs) {
-                    Text(match.scoreDisplay)
-                        .font(AppTheme.Typography.title())
-                        .foregroundColor(AppTheme.Colors.primary)
-                    
-                    Text(match.winner == "You" ? "WON" : match.winner == "Draw" ? "DRAW" : "LOST")
+                    Text("•")
                         .font(AppTheme.Typography.caption())
-                        .foregroundColor(
-                            match.winner == "You" ? AppTheme.Colors.accent :
-                            match.winner == "Draw" ? AppTheme.Colors.secondaryText : 
-                            AppTheme.Colors.opponentColor
-                        )
-                        .tracking(1)
+                        .foregroundColor(AppTheme.Colors.secondaryText)
+                    
+                    Text(match.formattedDuration)
+                        .font(AppTheme.Typography.caption())
+                        .foregroundColor(AppTheme.Colors.secondaryText)
                 }
-                
-                // Arrow
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 16, weight: .medium))
-                    .foregroundColor(AppTheme.Colors.secondaryText)
             }
-            .padding(.vertical, AppTheme.Spacing.lg)
-            .padding(.horizontal, AppTheme.Spacing.lg)
             
-            // Divider
-            Rectangle()
-                .fill(AppTheme.Colors.secondaryText.opacity(0.2))
-                .frame(height: 1)
-                .padding(.horizontal, AppTheme.Spacing.lg)
+            Spacer()
+            
+            // Score and result
+            VStack(alignment: .trailing, spacing: AppTheme.Spacing.xs) {
+                Text(match.scoreDisplay)
+                    .font(AppTheme.Typography.title())
+                    .foregroundColor(AppTheme.Colors.primary)
+                
+                Text(match.winner == "You" ? "WON" : match.winner == "Draw" ? "DRAW" : "LOST")
+                    .font(AppTheme.Typography.caption())
+                    .foregroundColor(
+                        match.winner == "You" ? AppTheme.Colors.accent :
+                        match.winner == "Draw" ? AppTheme.Colors.secondaryText : 
+                        AppTheme.Colors.opponentColor
+                    )
+                    .tracking(1)
+            }
+            
+            // Arrow
+            Image(systemName: "chevron.right")
+                .font(.system(size: 16, weight: .medium))
+                .foregroundColor(AppTheme.Colors.secondaryText)
         }
-        .background(AppTheme.Colors.backgroundPrimary)
+        .padding(AppTheme.Spacing.lg)
+        .background(
+            RoundedRectangle(cornerRadius: 12)
+                .fill(Color.gray.opacity(0.1))
+        )
         .accessibilityLabel("Match: \(match.players.matchName) vs \(match.players.opponent)")
         .accessibilityValue("Score: \(match.scoreDisplay), Result: \(match.winner == "You" ? "Won" : match.winner == "Draw" ? "Draw" : "Lost")")
         .accessibilityHint("Tap to view match details")

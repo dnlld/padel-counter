@@ -7,43 +7,30 @@ struct MatchDetailView: View {
     
     var body: some View {
         VStack(spacing: 0) {
-            // Nike-style header
-            VStack(alignment: .leading, spacing: AppTheme.Spacing.lg) {
-                Spacer()
-                    .frame(height: AppTheme.Spacing.xl)
-                
-                HStack {
-                    Text("MATCH DETAILS")
-                        .font(AppTheme.Typography.headline())
-                        .foregroundColor(AppTheme.Colors.primary)
-                        .tracking(1)
-                    Spacer()
-                }
-                
-                Rectangle()
-                    .fill(AppTheme.Colors.accent)
-                    .frame(width: 40, height: 2)
-                
-                // Match info
-                VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
-                    Text(match.players.matchName.uppercased())
-                        .font(AppTheme.Typography.headline())
-                        .foregroundColor(AppTheme.Colors.primary)
-                        .tracking(1)
+            // Top navigation
+            TopNavigationBar(
+                title: "Match Details",
+                subtitle: "\(match.players.matchName) vs \(match.players.opponent)"
+            ) {
+                presentationMode.wrappedValue.dismiss()
+            }
+            
+            // Match info
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
+                HStack(spacing: AppTheme.Spacing.md) {
+                    Text(match.startTime.formatted(date: .complete, time: .shortened))
+                        .font(AppTheme.Typography.caption())
+                        .foregroundColor(AppTheme.Colors.secondaryText)
                     
-                    HStack(spacing: AppTheme.Spacing.md) {
-                        Text(match.startTime.formatted(date: .complete, time: .shortened))
-                            .font(AppTheme.Typography.caption())
-                            .foregroundColor(AppTheme.Colors.secondaryText)
-                        
-                        Text("•")
-                            .font(AppTheme.Typography.caption())
-                            .foregroundColor(AppTheme.Colors.secondaryText)
-                        
-                        Text(match.formattedDuration)
-                            .font(AppTheme.Typography.caption())
-                            .foregroundColor(AppTheme.Colors.secondaryText)
-                    }
+                    Text("•")
+                        .font(AppTheme.Typography.caption())
+                        .foregroundColor(AppTheme.Colors.secondaryText)
+                    
+                    Text(match.formattedDuration)
+                        .font(AppTheme.Typography.caption())
+                        .foregroundColor(AppTheme.Colors.secondaryText)
+                    
+                    Spacer()
                 }
             }
             .padding(.horizontal, AppTheme.Spacing.lg)
@@ -88,26 +75,6 @@ struct MatchDetailView: View {
                     StatisticsDetailView(match: match)
                 }
             }
-            
-            Spacer()
-            
-            // Back button
-            Button(action: {
-                presentationMode.wrappedValue.dismiss()
-            }) {
-                HStack {
-                    Text("BACK")
-                        .font(AppTheme.Typography.headline())
-                        .tracking(1)
-                    Spacer()
-                    Image(systemName: "arrow.left")
-                        .font(.system(size: 18, weight: .bold))
-                }
-                .padding(.horizontal, AppTheme.Spacing.lg)
-            }
-            .buttonStyle(NikeSecondaryButtonStyle())
-            .padding(.horizontal, AppTheme.Spacing.lg)
-            .padding(.bottom, AppTheme.Spacing.xxl)
         }
         .background(AppTheme.Colors.backgroundPrimary)
         .navigationTitle("")

@@ -29,11 +29,28 @@ struct MatchHistory: Codable, Identifiable {
     }
     
     var winner: String {
-        if finalScore.playerSetsWon > finalScore.opponentSetsWon {
-            return "You"
-        } else if finalScore.opponentSetsWon > finalScore.playerSetsWon {
-            return players.opponent
-        } else {
+        // If match is finished, determine winner by sets
+        if status == .finished {
+            if finalScore.playerSetsWon > finalScore.opponentSetsWon {
+                return "You"
+            } else if finalScore.opponentSetsWon > finalScore.playerSetsWon {
+                return players.opponent
+            } else {
+                return "Draw"
+            }
+        } 
+        // If match was abandoned/incomplete, determine winner by total points
+        else if status == .abandoned {
+            if finalScore.totalPointsPlayer > finalScore.totalPointsOpponent {
+                return "You"
+            } else if finalScore.totalPointsOpponent > finalScore.totalPointsPlayer {
+                return players.opponent
+            } else {
+                return "Draw"
+            }
+        }
+        // For other statuses (planned, live), return draw
+        else {
             return "Draw"
         }
     }
