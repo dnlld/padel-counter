@@ -7,13 +7,39 @@ struct MatchDetailView: View {
     
     var body: some View {
         VStack(spacing: 0) {
-            // Top navigation
-            TopNavigationBar(
-                title: "Match Details",
-                subtitle: "\(match.players.matchName) vs \(match.players.opponent)"
-            ) {
-                presentationMode.wrappedValue.dismiss()
+            // Header
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.titleSpacing) {
+                HStack {
+                    Text("MATCH")
+                        .font(AppTheme.Typography.title())
+                        .foregroundColor(AppTheme.Colors.primary)
+                        .tracking(2)
+                        .compactLineSpacing()
+                    Spacer()
+                }
+                
+                HStack {
+                    Text("DETAILS")
+                        .font(AppTheme.Typography.title())
+                        .foregroundColor(AppTheme.Colors.primary)
+                        .tracking(2)
+                        .compactLineSpacing()
+                    Spacer()
+                }
+                
+                Rectangle()
+                    .fill(AppTheme.Colors.accent)
+                    .frame(width: 60, height: 3)
+                
+                // Match title
+                Text("\(match.players.matchName) vs \(match.players.opponent)".uppercased())
+                    .font(AppTheme.Typography.headline())
+                    .foregroundColor(AppTheme.Colors.primary)
+                    .tracking(1)
+                    .padding(.top, AppTheme.Spacing.sm)
             }
+            .padding(.horizontal, AppTheme.Spacing.lg)
+            .padding(.bottom, AppTheme.Spacing.xxl)
             
             // Match info
             VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
@@ -79,6 +105,18 @@ struct MatchDetailView: View {
         .background(AppTheme.Colors.backgroundPrimary)
         .navigationTitle("")
         .navigationBarHidden(true)
+        .ignoresSafeArea(.container, edges: .bottom)
+        .safeAreaInset(edge: .top) {
+            Color.clear.frame(height: 20)
+        }
+        .gesture(
+            DragGesture()
+                .onChanged { value in
+                    if value.startLocation.x < 20 && value.translation.width > 50 {
+                        presentationMode.wrappedValue.dismiss()
+                    }
+                }
+        )
     }
 }
 

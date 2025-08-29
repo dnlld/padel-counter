@@ -10,7 +10,7 @@ struct NewMatchView: View {
     var body: some View {
         VStack(spacing: 0) {
             // Nike-style bold header
-            VStack(alignment: .leading, spacing: AppTheme.Spacing.lg) {
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.titleSpacing) {
                 Spacer()
                     .frame(height: AppTheme.Spacing.xl)
                 
@@ -19,6 +19,7 @@ struct NewMatchView: View {
                         .font(AppTheme.Typography.title())
                         .foregroundColor(AppTheme.Colors.primary)
                         .tracking(2)
+                        .compactLineSpacing()
                     Spacer()
                 }
                 
@@ -27,6 +28,7 @@ struct NewMatchView: View {
                         .font(AppTheme.Typography.title())
                         .foregroundColor(AppTheme.Colors.primary)
                         .tracking(2)
+                        .compactLineSpacing()
                     Spacer()
                 }
                 
@@ -35,7 +37,7 @@ struct NewMatchView: View {
                     .frame(width: 50, height: 3)
             }
             .padding(.horizontal, AppTheme.Spacing.lg)
-            .padding(.bottom, AppTheme.Spacing.xxl)
+            .padding(.bottom, AppTheme.Spacing.xxl + AppTheme.Spacing.lg)
             
             // Clean, minimal form - Nike style
             VStack(spacing: AppTheme.Spacing.xl) {
@@ -51,6 +53,7 @@ struct NewMatchView: View {
                     
                     TextField("Enter match name", text: $gameName)
                         .font(AppTheme.Typography.body())
+                        .foregroundColor(AppTheme.Colors.primary)
                         .focused($gameNameFocused)
                         .submitLabel(.next)
                         .onSubmit {
@@ -60,9 +63,13 @@ struct NewMatchView: View {
                         .accessibilityHint("Enter a name for your match")
                         .padding(.vertical, AppTheme.Spacing.md)
                         .padding(.horizontal, AppTheme.Spacing.md)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                         .background(
                             RoundedRectangle(cornerRadius: 8)
                                 .fill(AppTheme.Colors.backgroundSecondary)
+                                .onTapGesture {
+                                    gameNameFocused = true
+                                }
                         )
                         .overlay(
                             RoundedRectangle(cornerRadius: 8)
@@ -83,15 +90,20 @@ struct NewMatchView: View {
                     
                     TextField("Enter opponent name", text: $opponentName)
                         .font(AppTheme.Typography.body())
+                        .foregroundColor(AppTheme.Colors.primary)
                         .focused($opponentNameFocused)
                         .submitLabel(.done)
                         .accessibilityLabel("Opponent name")
                         .accessibilityHint("Enter your opponent's name")
                         .padding(.vertical, AppTheme.Spacing.md)
                         .padding(.horizontal, AppTheme.Spacing.md)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                         .background(
                             RoundedRectangle(cornerRadius: 8)
                                 .fill(AppTheme.Colors.backgroundSecondary)
+                                .onTapGesture {
+                                    opponentNameFocused = true
+                                }
                         )
                         .overlay(
                             RoundedRectangle(cornerRadius: 8)

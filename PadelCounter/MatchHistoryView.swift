@@ -6,35 +6,14 @@ struct MatchHistoryView: View {
     
     var body: some View {
         VStack(spacing: 0) {
-            // Nike-style header with back button
-            VStack(alignment: .leading, spacing: AppTheme.Spacing.lg) {
-                Spacer()
-                    .frame(height: AppTheme.Spacing.xl)
-                
-                // Back button
-                HStack {
-                    Button(action: {
-                        presentationMode.wrappedValue.dismiss()
-                    }) {
-                        HStack(spacing: AppTheme.Spacing.sm) {
-                            Image(systemName: "chevron.left")
-                                .font(.system(size: 16, weight: .medium))
-                                .foregroundColor(AppTheme.Colors.primary)
-                            Text("BACK")
-                                .font(AppTheme.Typography.caption())
-                                .foregroundColor(AppTheme.Colors.primary)
-                                .tracking(1)
-                        }
-                    }
-                    Spacer()
-                }
-                .padding(.bottom, AppTheme.Spacing.sm)
-                
+            // Nike-style header
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.titleSpacing) {
                 HStack {
                     Text("MATCH")
                         .font(AppTheme.Typography.title())
                         .foregroundColor(AppTheme.Colors.primary)
                         .tracking(2)
+                        .compactLineSpacing()
                     Spacer()
                 }
                 
@@ -43,12 +22,14 @@ struct MatchHistoryView: View {
                         .font(AppTheme.Typography.title())
                         .foregroundColor(AppTheme.Colors.primary)
                         .tracking(2)
+                        .compactLineSpacing()
                     Spacer()
                 }
                 
                 Rectangle()
                     .fill(AppTheme.Colors.accent)
                     .frame(width: 60, height: 3)
+                    .padding(.bottom, AppTheme.Spacing.xxl)
                 
                 // Quick stats summary
                 if !historyManager.matches.isEmpty {
@@ -90,7 +71,7 @@ struct MatchHistoryView: View {
                 }
             }
             .padding(.horizontal, AppTheme.Spacing.lg)
-            .padding(.bottom, AppTheme.Spacing.xxl)
+            .padding(.bottom, AppTheme.Spacing.lg)
             
             // Match list
             if historyManager.matches.isEmpty {
@@ -119,21 +100,90 @@ struct MatchHistoryView: View {
                 ScrollView {
                     LazyVStack(spacing: AppTheme.Spacing.md) {
                         ForEach(historyManager.matches) { match in
-                            NavigationLink(destination: MatchDetailView(match: match)) {
-                                MatchHistoryRow(match: match)
-                            }
-                            .buttonStyle(PlainButtonStyle())
+                            MatchHistoryRowWithNavigation(match: match)
                         }
                     }
                     .padding(.horizontal, 16)
                     .padding(.bottom, AppTheme.Spacing.xxl)
                 }
+                .simultaneousGesture(
+                    DragGesture()
+                        .onChanged { value in
+                            if value.startLocation.x < 20 && value.translation.width > 50 {
+                                presentationMode.wrappedValue.dismiss()
+                            }
+                        }
+                )
             }
         }
         .background(AppTheme.Colors.backgroundPrimary)
-        .navigationTitle("Match History")
-        .navigationBarTitleDisplayMode(.large)
+        .navigationTitle("")
         .navigationBarHidden(true)
+        .ignoresSafeArea(.container, edges: .bottom)
+        .safeAreaInset(edge: .top) {
+            Color.clear.frame(height: 20)
+        }
+        .gesture(
+            DragGesture()
+                .onChanged { value in
+                    if value.startLocation.x < 20 && value.translation.width > 50 {
+                        presentationMode.wrappedValue.dismiss()
+                    }
+                }
+        )
+    }
+}
+
+struct MatchHistoryRowWithNavigation: View {
+    let match: MatchHistory
+    @State private var isNavigating = false
+    @State private var isDragging = false
+    @State private var tapStartTime: Date?
+    
+    var body: some View {
+        Button(action: {
+            // Only navigate if we're not dragging and the tap was quick
+            if !isDragging {
+                if let startTime = tapStartTime {
+                    let tapDuration = Date().timeIntervalSince(startTime)
+                    if tapDuration < 0.3 { // Quick tap
+                        isNavigating = true
+                    }
+                } else {
+                    isNavigating = true
+                }
+            }
+        }) {
+            MatchHistoryRow(match: match)
+        }
+        .buttonStyle(PlainButtonStyle())
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 5)
+                .onChanged { _ in
+                    isDragging = true
+                }
+                .onEnded { _ in
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                        isDragging = false
+                    }
+                }
+        )
+        .onLongPressGesture(minimumDuration: 0, maximumDistance: 5, pressing: { pressing in
+            if pressing {
+                tapStartTime = Date()
+            } else {
+                tapStartTime = nil
+            }
+        }, perform: {})
+        .background(
+            NavigationLink(
+                destination: MatchDetailView(match: match),
+                isActive: $isNavigating
+            ) {
+                EmptyView()
+            }
+            .hidden()
+        )
     }
 }
 

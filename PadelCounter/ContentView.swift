@@ -37,6 +37,10 @@ struct AppTheme {
             .system(size: 20, weight: .bold, design: .default)
         }
         
+        static func headlineCompact() -> Font {
+            .system(size: 20, weight: .bold, design: .default)
+        }
+        
         static func body() -> Font {
             .system(size: 16, weight: .medium, design: .default)
         }
@@ -57,6 +61,7 @@ struct AppTheme {
         static let lg: CGFloat = 24
         static let xl: CGFloat = 32
         static let xxl: CGFloat = 48
+        static let titleSpacing: CGFloat = -2  // Very tight spacing for title lines
     }
 }
 
@@ -71,6 +76,10 @@ extension View {
     func accessibilityScore(_ score: String, for player: String) -> some View {
         self.accessibilityLabel("\(player) score: \(score)")
             .accessibilityAddTraits(.isStaticText)
+    }
+    
+    func compactLineSpacing() -> some View {
+        self.lineSpacing(-8)
     }
 }
 
@@ -122,12 +131,13 @@ struct ContentView: View {
                         .frame(height: AppTheme.Spacing.xxl)
                     
                     // Bold, impact title - Nike style
-                    VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
+                    VStack(alignment: .leading, spacing: AppTheme.Spacing.titleSpacing) {
                         HStack {
                             Text("PADEL")
                                 .font(AppTheme.Typography.heroTitle())
                                 .foregroundColor(AppTheme.Colors.primary)
                                 .tracking(2)
+                                .compactLineSpacing()
                             Spacer()
                         }
                         
@@ -136,6 +146,7 @@ struct ContentView: View {
                                 .font(AppTheme.Typography.heroTitle())
                                 .foregroundColor(AppTheme.Colors.primary)
                                 .tracking(2)
+                                .compactLineSpacing()
                             Spacer()
                         }
                         
@@ -144,6 +155,7 @@ struct ContentView: View {
                             .frame(width: 60, height: 4)
                     }
                     .padding(.horizontal, AppTheme.Spacing.lg)
+                    .padding(.bottom, AppTheme.Spacing.lg)
                     
                     // Minimal tagline
                     HStack {
@@ -217,6 +229,7 @@ struct ContentView: View {
             .navigationBarHidden(true)
         }
         .navigationViewStyle(StackNavigationViewStyle())
+        .interactiveDismissDisabled(false)
     }
 }
 
