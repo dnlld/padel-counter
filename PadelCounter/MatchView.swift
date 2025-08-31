@@ -56,6 +56,8 @@ struct MatchView: View {
     @State private var useGoldenPoint = true
     @State private var showingResetAlert = false
     @State private var showingFinishMatchAlert = false
+    @State private var showingContinueMatchAlert = false
+    @State private var potentialWinner = ""
     @StateObject private var historyManager = MatchHistoryManager()
     @StateObject private var watchConnectivity = PhoneConnectivityManager.shared
     
@@ -410,6 +412,29 @@ struct MatchView: View {
             startTimer()
             // Send match start to Watch
             watchConnectivity.sendMatchStart(matchName: gameName, opponentName: opponentName)
+            
+            // Set up watch scoring callback
+            watchConnectivity.onWatchScoring = { [weak watchConnectivity] player in
+                if player == "player" {
+                    playerScores()
+                } else if player == "opponent" {
+                    opponentScores()
+                }
+            }
+            
+            // Set up watch point reduction callback
+            watchConnectivity.onWatchPointReduction = { [weak watchConnectivity] player in
+                if player == "player" {
+                    playerLosesPoint()
+                } else if player == "opponent" {
+                    opponentLosesPoint()
+                }
+            }
+            
+            // Set up current match data provider for reconnection
+            watchConnectivity.currentMatchDataProvider = {
+                return getCurrentMatchDataForWatch()
+            }
         }
         .onDisappear {
             stopTimer()
@@ -417,6 +442,9 @@ struct MatchView: View {
             if match.isMatchComplete {
                 watchConnectivity.sendMatchEnd()
             }
+            
+            // Clear match data provider
+            watchConnectivity.currentMatchDataProvider = nil
         }
         .alert("Reset Current Game?", isPresented: $showingResetAlert) {
             Button("Cancel", role: .cancel) { }
@@ -433,6 +461,16 @@ struct MatchView: View {
             }
         } message: {
             Text("Are you sure you want to end this match? The match will be saved to your history.")
+        }
+        .alert("Match Complete!", isPresented: $showingContinueMatchAlert) {
+            Button("Finish Match", role: .destructive) {
+                finishMatch()
+            }
+            Button("Continue Playing") {
+                continueMatch()
+            }
+        } message: {
+            Text("\(potentialWinner) won 2 sets! Would you like to finish the match or continue playing?")
         }
     }
     
@@ -653,15 +691,15 @@ struct MatchView: View {
         }
         
         if playerSetsWon == 2 {
-            match.isMatchComplete = true
-            match.winner = "You"
-            stopTimer()
-            saveMatchToHistory()
+            potentialWinner = "You"
+            showingContinueMatchAlert = true
+            // Send match win notification to watch
+            watchConnectivity.sendMatchWinNotification(winner: "You", playerName: "You", opponentName: opponentName)
         } else if opponentSetsWon == 2 {
-            match.isMatchComplete = true
-            match.winner = opponentName
-            stopTimer()
-            saveMatchToHistory()
+            potentialWinner = opponentName
+            showingContinueMatchAlert = true
+            // Send match win notification to watch
+            watchConnectivity.sendMatchWinNotification(winner: opponentName, playerName: "You", opponentName: opponentName)
         }
     }
     
@@ -675,6 +713,22 @@ struct MatchView: View {
         stopTimer()
         saveIncompleteMatchToHistory()
         presentationMode.wrappedValue.dismiss()
+    }
+    
+    private func finishMatch() {
+        match.isMatchComplete = true
+        match.winner = potentialWinner
+        stopTimer()
+        saveMatchToHistory()
+        // Send match complete to watch
+        watchConnectivity.sendMatchEnd()
+    }
+    
+    private func continueMatch() {
+        // Reset for next set but keep the current score
+        resetGamePoints()
+        // Send continue match to watch
+        watchConnectivity.sendMatchContinue()
     }
     
     // MARK: - Point Subtraction Logic
@@ -945,6 +999,25 @@ struct MatchView: View {
             averageGamesPerSet: (match.playerSets.count + match.opponentSets.count) > 0 ? Double(totalGames) / Double(match.playerSets.count + match.opponentSets.count) : 0,
             matchEfficiency: totalPoints > 0 ? Double(playerPoints) / Double(totalPoints) : 0
         )
+    }
+    
+    // MARK: - Watch Reconnection Support
+    private func getCurrentMatchDataForWatch() -> [String: Any] {
+        return [
+            "matchName": gameName,
+            "opponentName": opponentName,
+            "playerPointDisplay": match.getPointDisplay(points: match.playerPoints, isPlayer: true),
+            "opponentPointDisplay": match.getPointDisplay(points: match.opponentPoints, isPlayer: false),
+            "playerGames": match.playerGames,
+            "opponentGames": match.opponentGames,
+            "playerSetsWon": match.playerSets.count,
+            "opponentSetsWon": match.opponentSets.count,
+            "isDeuce": match.isDeuce,
+            "isTiebreak": match.isTiebreak,
+            "isMatchComplete": match.isMatchComplete,
+            "winner": match.winner ?? "",
+            "formattedDuration": formatTime(elapsedTime)
+        ]
     }
 }
 

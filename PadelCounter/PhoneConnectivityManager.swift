@@ -6,6 +6,13 @@ class PhoneConnectivityManager: NSObject, ObservableObject {
     
     @Published var isWatchConnected = false
     
+    // Closure to handle scoring from watch
+    var onWatchScoring: ((String) -> Void)?
+    var onWatchPointReduction: ((String) -> Void)?
+    
+    // Current match data provider for reconnection
+    var currentMatchDataProvider: (() -> [String: Any]?)?
+    
     private override init() {
         super.init()
         
@@ -107,6 +114,94 @@ extension PhoneConnectivityManager: WCSessionDelegate {
     func sessionReachabilityDidChange(_ session: WCSession) {
         DispatchQueue.main.async {
             self.isWatchConnected = session.isReachable
+        }
+    }
+    
+    // Handle incoming messages from Watch
+    func session(_ session: WCSession, didReceiveMessage message: [String : Any]) {
+        DispatchQueue.main.async {
+            if let messageType = message["type"] as? String {
+                switch messageType {
+                case "watchScoring":
+                    if let player = message["player"] as? String {
+                        self.onWatchScoring?(player)
+                    }
+                case "watchPointReduction":
+                    if let player = message["player"] as? String {
+                        self.onWatchPointReduction?(player)
+                    }
+                default:
+                    break
+                }
+            }
+        }
+    }
+    
+    // Handle incoming messages with reply handler (for ping requests)
+    func session(_ session: WCSession, didReceiveMessage message: [String : Any], replyHandler: @escaping ([String : Any]) -> Void) {
+        DispatchQueue.main.async {
+            if let messageType = message["type"] as? String {
+                switch messageType {
+                case "watchPing":
+                    self.handlePingRequest(replyHandler: replyHandler)
+                case "watchScoring":
+                    if let player = message["player"] as? String {
+                        self.onWatchScoring?(player)
+                    }
+                    replyHandler(["status": "ok"])
+                case "watchPointReduction":
+                    if let player = message["player"] as? String {
+                        self.onWatchPointReduction?(player)
+                    }
+                    replyHandler(["status": "ok"])
+                default:
+                    replyHandler(["status": "unknown"])
+                }
+            }
+        }
+    }
+    
+    private func handlePingRequest(replyHandler: @escaping ([String : Any]) -> Void) {
+        var reply: [String: Any] = [
+            "isConnected": true,
+            "isMatchActive": false
+        ]
+        
+        // Get current match data if available
+        if let currentMatchData = currentMatchDataProvider?() {
+            reply["isMatchActive"] = true
+            reply["currentMatch"] = currentMatchData
+        }
+        
+        replyHandler(reply)
+    }
+    
+    // Send match win notification to watch
+    func sendMatchWinNotification(winner: String, playerName: String, opponentName: String) {
+        guard WCSession.default.isReachable else { return }
+        
+        let message: [String: Any] = [
+            "type": "matchWinNotification",
+            "winner": winner,
+            "playerName": playerName,
+            "opponentName": opponentName
+        ]
+        
+        WCSession.default.sendMessage(message, replyHandler: nil) { error in
+            print("Error sending match win notification: \(error.localizedDescription)")
+        }
+    }
+    
+    // Send match continue message to watch
+    func sendMatchContinue() {
+        guard WCSession.default.isReachable else { return }
+        
+        let message: [String: Any] = [
+            "type": "matchContinue"
+        ]
+        
+        WCSession.default.sendMessage(message, replyHandler: nil) { error in
+            print("Error sending match continue: \(error.localizedDescription)")
         }
     }
 }
