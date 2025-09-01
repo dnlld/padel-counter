@@ -211,6 +211,18 @@ extension WatchConnectivityManager {
             print("Error sending point reduction: \(error.localizedDescription)")
         }
     }
+    
+    func sendUndo() {
+        guard WCSession.default.isReachable else { return }
+        
+        let undoMessage: [String: Any] = [
+            "type": "watchUndo"
+        ]
+        
+        WCSession.default.sendMessage(undoMessage, replyHandler: nil) { error in
+            print("Error sending undo: \(error.localizedDescription)")
+        }
+    }
 }
 
 // MARK: - Reconnection Functions

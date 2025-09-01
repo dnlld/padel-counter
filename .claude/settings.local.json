@@ -22,7 +22,11 @@
       "Bash(xcrun simctl unpair:*)",
       "Bash(xcrun simctl shutdown:*)",
       "Bash(xcrun simctl boot:*)",
-      "Bash(xcrun simctl terminate:*)"
+      "Bash(xcrun simctl terminate:*)",
+      "Bash(killall:*)",
+      "Bash(true)",
+      "Bash(swift:*)",
+      "Bash(xcrun simctl io:*)"
     ],
     "deny": []
   }

@@ -208,8 +208,8 @@ struct LiveMatchView: View {
                                 .foregroundColor(.red)
                         }
                         
-                        // Point reduction buttons
-                        HStack(spacing: 12) {
+                        // Point reduction and undo buttons
+                        HStack(spacing: 8) {
                             Button("−1 You") {
                                 reducePoint(for: .player)
                             }
@@ -225,6 +225,14 @@ struct LiveMatchView: View {
                             .buttonStyle(.bordered)
                             .tint(.red)
                             .controlSize(.mini)
+                            
+                            Button("↶ Undo") {
+                                undoLastPoint()
+                            }
+                            .font(.caption2)
+                            .buttonStyle(.bordered)
+                            .tint(.orange)
+                            .controlSize(.mini)
                         }
                         .padding(.top, 4)
                     }
@@ -236,6 +244,15 @@ struct LiveMatchView: View {
         .onTapGesture {
             handleTap()
         }
+        .gesture(
+            DragGesture(minimumDistance: 30, coordinateSpace: .local)
+                .onEnded { value in
+                    // Two-finger swipe left to undo (simulated by swipe left with sufficient distance)
+                    if value.translation.width < -60 && abs(value.translation.height) < 30 {
+                        undoLastPoint()
+                    }
+                }
+        )
         .alert("Match Win!", isPresented: $watchConnectivity.showingMatchWinNotification) {
             Button("OK") {
                 // Just dismiss the alert - user needs to decide on iPhone
@@ -267,30 +284,28 @@ struct LiveMatchView: View {
         }
     }
     
+    private func undoLastPoint() {
+        // Add haptic feedback
+        WKInterfaceDevice.current().play(.click)
+        
+        // Always try to send real message to iPhone
+        watchConnectivity.sendUndo()
+    }
+    
     private func reducePoint(for player: PlayerScoring) {
         // Add haptic feedback
         WKInterfaceDevice.current().play(.click)
         
-        // Send point reduction message to iPhone (or simulate in simulator)
-        if isSimulator {
-            // Provide visual feedback in simulator
-            simulatePointReduction(for: player)
-        } else {
-            watchConnectivity.sendPointReduction(for: player)
-        }
+        // Always try to send real message to iPhone
+        watchConnectivity.sendPointReduction(for: player)
     }
     
     private func scorePoint(for player: PlayerScoring) {
         // Add haptic feedback
         WKInterfaceDevice.current().play(.success)
         
-        // Send scoring message to iPhone (or simulate in simulator)
-        if isSimulator {
-            // Provide visual feedback in simulator
-            simulateScoring(for: player)
-        } else {
-            watchConnectivity.sendScoringUpdate(for: player)
-        }
+        // Always try to send real message to iPhone
+        watchConnectivity.sendScoringUpdate(for: player)
     }
     
     // Check if running in simulator

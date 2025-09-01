@@ -9,6 +9,7 @@ class PhoneConnectivityManager: NSObject, ObservableObject {
     // Closure to handle scoring from watch
     var onWatchScoring: ((String) -> Void)?
     var onWatchPointReduction: ((String) -> Void)?
+    var onWatchUndo: (() -> Void)?
     
     // Current match data provider for reconnection
     var currentMatchDataProvider: (() -> [String: Any]?)?
@@ -132,6 +133,8 @@ extension PhoneConnectivityManager: WCSessionDelegate {
                     if let player = message["player"] as? String {
                         self.onWatchPointReduction?(player)
                     }
+                case "watchUndo":
+                    self.onWatchUndo?()
                 default:
                     break
                 }
@@ -151,6 +154,9 @@ extension PhoneConnectivityManager: WCSessionDelegate {
                 case "testPing":
                     print("iPhone handling test ping from watch")
                     replyHandler(["status": "pong", "timestamp": Date().timeIntervalSince1970])
+                case "watchConnect":
+                    print("iPhone handling connect request from watch")
+                    self.handlePingRequest(replyHandler: replyHandler)
                 case "watchScoring":
                     if let player = message["player"] as? String {
                         self.onWatchScoring?(player)
@@ -160,6 +166,9 @@ extension PhoneConnectivityManager: WCSessionDelegate {
                     if let player = message["player"] as? String {
                         self.onWatchPointReduction?(player)
                     }
+                    replyHandler(["status": "ok"])
+                case "watchUndo":
+                    self.onWatchUndo?()
                     replyHandler(["status": "ok"])
                 default:
                     replyHandler(["status": "unknown"])
