@@ -28,6 +28,9 @@ class WatchConnectivityManager: NSObject, ObservableObject {
     @Published var showingMatchWinNotification = false
     @Published var matchWinMessage = ""
     
+    private var reachabilityTimer: Timer?
+    private let reachabilityGracePeriod: TimeInterval = 3.0
+    
     private override init() {
         super.init()
         
@@ -67,8 +70,31 @@ extension WatchConnectivityManager: WCSessionDelegate {
     
     func sessionReachabilityDidChange(_ session: WCSession) {
         DispatchQueue.main.async {
-            self.isConnected = session.isReachable
-            print("Watch session reachability changed: \(session.isReachable)")
+            if session.isReachable {
+                // If reachable, immediately update and cancel any pending timer
+                self.reachabilityTimer?.invalidate()
+                self.reachabilityTimer = nil
+                self.isConnected = true
+                print("Watch session became reachable: \(session.isReachable)")
+            } else {
+                // If not reachable, start grace period timer before marking as disconnected
+                // This prevents false "No Connection" when screen turns off/on
+                print("Watch session became unreachable, starting grace period: \(self.reachabilityGracePeriod)s")
+                
+                self.reachabilityTimer?.invalidate()
+                self.reachabilityTimer = Timer.scheduledTimer(withTimeInterval: self.reachabilityGracePeriod, repeats: false) { _ in
+                    DispatchQueue.main.async {
+                        // Double-check reachability after grace period
+                        if !WCSession.default.isReachable {
+                            self.isConnected = false
+                            print("Watch session still unreachable after grace period, marking as disconnected")
+                        } else {
+                            print("Watch session became reachable during grace period, staying connected")
+                        }
+                        self.reachabilityTimer = nil
+                    }
+                }
+            }
         }
     }
     

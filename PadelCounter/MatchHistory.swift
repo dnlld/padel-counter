@@ -183,6 +183,40 @@ class MatchHistoryManager: ObservableObject {
         }
     }
     
+    func deleteMatch(_ match: MatchHistory) {
+        matches.removeAll { $0.id == match.id }
+        saveToStorage()
+    }
+    
+    func deleteMatch(at offsets: IndexSet) {
+        matches.remove(atOffsets: offsets)
+        saveToStorage()
+    }
+    
+    func renameMatch(_ match: MatchHistory, newName: String) {
+        if let index = matches.firstIndex(where: { $0.id == match.id }) {
+            let updatedPlayers = MatchPlayers(
+                player: matches[index].players.player,
+                opponent: matches[index].players.opponent,
+                matchName: newName
+            )
+            
+            let updatedMatch = MatchHistory(
+                id: matches[index].id,
+                startTime: matches[index].startTime,
+                endTime: matches[index].endTime,
+                status: matches[index].status,
+                players: updatedPlayers,
+                rules: matches[index].rules,
+                finalScore: matches[index].finalScore,
+                statistics: matches[index].statistics
+            )
+            
+            matches[index] = updatedMatch
+            saveToStorage()
+        }
+    }
+    
     private func saveToStorage() {
         if let encoded = try? JSONEncoder().encode(matches) {
             userDefaults.set(encoded, forKey: matchesKey)

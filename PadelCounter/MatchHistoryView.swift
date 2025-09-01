@@ -100,7 +100,7 @@ struct MatchHistoryView: View {
                 ScrollView {
                     LazyVStack(spacing: AppTheme.Spacing.md) {
                         ForEach(historyManager.matches) { match in
-                            MatchHistoryRowWithNavigation(match: match)
+                            MatchHistoryRowWithNavigation(match: match, historyManager: historyManager)
                         }
                     }
                     .padding(.horizontal, 16)
@@ -136,45 +136,43 @@ struct MatchHistoryView: View {
 
 struct MatchHistoryRowWithNavigation: View {
     let match: MatchHistory
+    let historyManager: MatchHistoryManager
     @State private var isNavigating = false
     @State private var isDragging = false
     @State private var tapStartTime: Date?
+    @State private var showingDeleteAlert = false
+    @State private var showingRenameAlert = false
+    @State private var newMatchName = ""
     
     var body: some View {
-        Button(action: {
-            // Only navigate if we're not dragging and the tap was quick
-            if !isDragging {
-                if let startTime = tapStartTime {
-                    let tapDuration = Date().timeIntervalSince(startTime)
-                    if tapDuration < 0.3 { // Quick tap
-                        isNavigating = true
-                    }
-                } else {
+        MatchHistoryRow(match: match)
+            .onTapGesture {
+                // Only navigate if we're not dragging and no long press is happening
+                if !isDragging && !showingDeleteAlert {
                     isNavigating = true
                 }
             }
-        }) {
-            MatchHistoryRow(match: match)
-        }
-        .buttonStyle(PlainButtonStyle())
-        .simultaneousGesture(
-            DragGesture(minimumDistance: 5)
-                .onChanged { _ in
-                    isDragging = true
-                }
-                .onEnded { _ in
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                        isDragging = false
-                    }
-                }
-        )
-        .onLongPressGesture(minimumDuration: 0, maximumDistance: 5, pressing: { pressing in
-            if pressing {
-                tapStartTime = Date()
-            } else {
-                tapStartTime = nil
+            .onLongPressGesture(minimumDuration: 0.6, maximumDistance: 10) {
+                // Long press action - show delete options
+                isDragging = true // Prevent navigation
+                
+                // Add haptic feedback
+                let impactFeedback = UIImpactFeedbackGenerator(style: .medium)
+                impactFeedback.impactOccurred()
+                
+                showingDeleteAlert = true
             }
-        }, perform: {})
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 5)
+                    .onChanged { _ in
+                        isDragging = true
+                    }
+                    .onEnded { _ in
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                            isDragging = false
+                        }
+                    }
+            )
         .background(
             NavigationLink(
                 destination: MatchDetailView(match: match),
@@ -184,6 +182,103 @@ struct MatchHistoryRowWithNavigation: View {
             }
             .hidden()
         )
+        .actionSheet(isPresented: $showingDeleteAlert) {
+            ActionSheet(
+                title: Text("Match Options"),
+                message: Text("Choose an action for this match"),
+                buttons: [
+                    .default(Text("Rename")) {
+                        showRenameAlert()
+                    },
+                    .destructive(Text("Delete")) {
+                        confirmDeleteMatch()
+                    },
+                    .cancel {
+                        // Reset dragging state after a delay to allow normal taps
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                            isDragging = false
+                        }
+                    }
+                ]
+            )
+        }
+        .alert("Rename Match", isPresented: $showingRenameAlert) {
+            TextField("Match name", text: $newMatchName)
+            Button("Cancel", role: .cancel) {
+                resetState()
+            }
+            Button("Rename") {
+                renameMatch()
+            }
+            .disabled(newMatchName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        } message: {
+            Text("Enter a new name for this match")
+        }
+    }
+    
+    private func showRenameAlert() {
+        newMatchName = match.players.matchName
+        showingRenameAlert = true
+    }
+    
+    private func confirmDeleteMatch() {
+        // Show a second confirmation for delete
+        showingDeleteAlert = false
+        
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+            let alert = UIAlertController(
+                title: "Delete Match",
+                message: "Are you sure you want to delete this match? This action cannot be undone.",
+                preferredStyle: .alert
+            )
+            
+            alert.addAction(UIAlertAction(title: "Cancel", style: .cancel) { _ in
+                self.resetState()
+            })
+            
+            alert.addAction(UIAlertAction(title: "Delete", style: .destructive) { _ in
+                self.deleteMatch()
+            })
+            
+            if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
+               let rootViewController = windowScene.windows.first?.rootViewController {
+                rootViewController.present(alert, animated: true)
+            }
+        }
+    }
+    
+    private func deleteMatch() {
+        // Add haptic feedback for delete action
+        let notificationFeedback = UINotificationFeedbackGenerator()
+        notificationFeedback.notificationOccurred(.success)
+        
+        // Delete the match
+        historyManager.deleteMatch(match)
+        
+        // Reset state
+        resetState()
+    }
+    
+    private func renameMatch() {
+        let trimmedName = newMatchName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedName.isEmpty else { return }
+        
+        // Add haptic feedback for rename action
+        let notificationFeedback = UINotificationFeedbackGenerator()
+        notificationFeedback.notificationOccurred(.success)
+        
+        // Rename the match
+        historyManager.renameMatch(match, newName: trimmedName)
+        
+        // Reset state
+        resetState()
+    }
+    
+    private func resetState() {
+        isDragging = false
+        newMatchName = ""
+        showingRenameAlert = false
+        showingDeleteAlert = false
     }
 }
 
