@@ -99,6 +99,7 @@ extension PhoneConnectivityManager: WCSessionDelegate {
     func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
         DispatchQueue.main.async {
             self.isWatchConnected = activationState == .activated && session.isPaired && session.isWatchAppInstalled
+            print("iPhone session activation: \(activationState.rawValue), paired: \(session.isPaired), watchAppInstalled: \(session.isWatchAppInstalled), reachable: \(session.isReachable), error: \(error?.localizedDescription ?? "none")")
         }
     }
     
@@ -114,6 +115,7 @@ extension PhoneConnectivityManager: WCSessionDelegate {
     func sessionReachabilityDidChange(_ session: WCSession) {
         DispatchQueue.main.async {
             self.isWatchConnected = session.isReachable
+            print("iPhone session reachability changed: \(session.isReachable)")
         }
     }
     
@@ -139,11 +141,16 @@ extension PhoneConnectivityManager: WCSessionDelegate {
     
     // Handle incoming messages with reply handler (for ping requests)
     func session(_ session: WCSession, didReceiveMessage message: [String : Any], replyHandler: @escaping ([String : Any]) -> Void) {
+        print("iPhone received message from watch: \(message)")
         DispatchQueue.main.async {
             if let messageType = message["type"] as? String {
                 switch messageType {
                 case "watchPing":
+                    print("iPhone handling ping request from watch")
                     self.handlePingRequest(replyHandler: replyHandler)
+                case "testPing":
+                    print("iPhone handling test ping from watch")
+                    replyHandler(["status": "pong", "timestamp": Date().timeIntervalSince1970])
                 case "watchScoring":
                     if let player = message["player"] as? String {
                         self.onWatchScoring?(player)
@@ -169,10 +176,14 @@ extension PhoneConnectivityManager: WCSessionDelegate {
         
         // Get current match data if available
         if let currentMatchData = currentMatchDataProvider?() {
+            print("iPhone has active match data, sending to watch")
             reply["isMatchActive"] = true
             reply["currentMatch"] = currentMatchData
+        } else {
+            print("iPhone has no active match data")
         }
         
+        print("iPhone sending ping reply: \(reply)")
         replyHandler(reply)
     }
     

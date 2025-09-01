@@ -8,7 +8,21 @@
       "Bash(find:*)",
       "Bash(grep -q \"Theme.swift\" /Users/daniellindorfer/Builds/padel-counter/PadelCounter.xcodeproj/project.pbxproj)",
       "Bash(grep:*)",
-      "Bash(cp:*)"
+      "Bash(cp:*)",
+      "Bash(xcrun simctl list:*)",
+      "Bash(xcrun simctl pair:*)",
+      "Bash(claude doctor)",
+      "Bash(npm i:*)",
+      "Bash(sudo rm:*)",
+      "Bash(claude init)",
+      "Bash(open:*)",
+      "Bash(xcrun simctl install:*)",
+      "Bash(xcrun simctl launch:*)",
+      "Bash(xcrun simctl spawn:*)",
+      "Bash(xcrun simctl unpair:*)",
+      "Bash(xcrun simctl shutdown:*)",
+      "Bash(xcrun simctl boot:*)",
+      "Bash(xcrun simctl terminate:*)"
     ],
     "deny": []
   }

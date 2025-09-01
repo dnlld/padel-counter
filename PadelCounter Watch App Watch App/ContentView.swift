@@ -1,13 +1,15 @@
 import SwiftUI
+import WatchConnectivity
 
 struct ContentView: View {
     @StateObject private var watchConnectivity = WatchConnectivityManager.shared
+    @EnvironmentObject var sessionManager: WatchSessionManager
     
     var body: some View {
         NavigationView {
             VStack(spacing: 16) {
-                if watchConnectivity.isConnected || isSimulator {
-                    if watchConnectivity.isMatchActive || isSimulator {
+                if watchConnectivity.isConnected {
+                    if watchConnectivity.isMatchActive {
                         // Live match view
                         LiveMatchView()
                     } else {
@@ -21,41 +23,27 @@ struct ContentView: View {
             }
         }
         .onAppear {
-            // Add mock data for simulator testing
-            if isSimulator {
-                setupSimulatorMockData()
-            }
+            // Try to reconnect when app appears
+            watchConnectivity.attemptReconnection()
+        }
+        .onChange(of: watchConnectivity.isMatchActive) { _, isActive in
+            handleMatchActiveChange(isActive: isActive)
+        }
+        .onDisappear {
+            // Stop extended session when app is closed
+            sessionManager.stopExtendedSession()
         }
     }
     
-    // Check if running in simulator
-    private var isSimulator: Bool {
-        #if targetEnvironment(simulator)
-        return true
-        #else
-        return false
-        #endif
-    }
     
-    private func setupSimulatorMockData() {
-        // Create mock match data for simulator testing
-        watchConnectivity.matchData = WatchMatchData(
-            matchName: "Demo Match",
-            opponentName: "Maria",
-            playerPointDisplay: "30",
-            opponentPointDisplay: "15",
-            playerGames: 3,
-            opponentGames: 2,
-            playerSetsWon: 1,
-            opponentSetsWon: 0,
-            isDeuce: false,
-            isTiebreak: false,
-            isMatchComplete: false,
-            winner: nil,
-            formattedDuration: "15:42"
-        )
-        watchConnectivity.isConnected = true
-        watchConnectivity.isMatchActive = true
+    private func handleMatchActiveChange(isActive: Bool) {
+        if isActive {
+            // Start extended session when match becomes active
+            sessionManager.startExtendedSession()
+        } else {
+            // Stop extended session when match ends
+            sessionManager.stopExtendedSession()
+        }
     }
 }
 
@@ -76,6 +64,36 @@ struct WaitingForMatchView: View {
                 .font(.caption)
                 .multilineTextAlignment(.center)
                 .foregroundColor(.secondary)
+            
+            // Debug info
+            VStack(spacing: 4) {
+                Text("Debug Info:")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                Text("Connected: \(watchConnectivity.isConnected ? "Yes" : "No")")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                Text("Supported: \(WCSession.isSupported() ? "Yes" : "No")")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                if WCSession.isSupported() {
+                    Text("Reachable: \(WCSession.default.isReachable ? "Yes" : "No")")
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                    Text("State: \(WCSession.default.activationState.rawValue)")
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                }
+                
+                Button("Ping iPhone") {
+                    sendPingToPhone()
+                }
+                .font(.caption2)
+                .buttonStyle(.bordered)
+                .controlSize(.mini)
+                .padding(.top, 4)
+            }
+            .padding(.top, 8)
             
             // Reconnection button if there was previous match data
             if watchConnectivity.matchData != nil {
@@ -99,6 +117,22 @@ struct WaitingForMatchView: View {
         // Try to reactivate WatchConnectivity session
         watchConnectivity.attemptReconnection()
     }
+    
+    private func sendPingToPhone() {
+        // Add haptic feedback
+        WKInterfaceDevice.current().play(.click)
+        
+        if WCSession.default.isReachable {
+            let message = ["type": "testPing", "timestamp": Date().timeIntervalSince1970] as [String: Any]
+            WCSession.default.sendMessage(message, replyHandler: { response in
+                print("Watch received ping reply: \(response)")
+            }) { error in
+                print("Watch ping failed: \(error.localizedDescription)")
+            }
+        } else {
+            print("Watch: Session not reachable for ping")
+        }
+    }
 }
 
 struct DisconnectedView: View {
@@ -119,13 +153,44 @@ struct DisconnectedView: View {
                 .multilineTextAlignment(.center)
                 .foregroundColor(.secondary)
             
-            Button("Try Reconnect") {
-                attemptReconnection()
+            // Debug info
+            VStack(spacing: 4) {
+                Text("Debug Info:")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                Text("Connected: \(watchConnectivity.isConnected ? "Yes" : "No")")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                Text("Supported: \(WCSession.isSupported() ? "Yes" : "No")")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                if WCSession.isSupported() {
+                    Text("Reachable: \(WCSession.default.isReachable ? "Yes" : "No")")
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                    Text("State: \(WCSession.default.activationState.rawValue)")
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                }
             }
-            .font(.caption)
-            .buttonStyle(.borderedProminent)
-            .tint(.red)
-            .controlSize(.small)
+            .padding(.top, 8)
+            
+            HStack {
+                Button("Try Reconnect") {
+                    attemptReconnection()
+                }
+                .font(.caption)
+                .buttonStyle(.borderedProminent)
+                .tint(.red)
+                .controlSize(.small)
+                
+                Button("Ping iPhone") {
+                    sendPingToPhone()
+                }
+                .font(.caption)
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+            }
             .padding(.top, 8)
         }
         .padding()
@@ -137,6 +202,22 @@ struct DisconnectedView: View {
         
         // Try to reactivate WatchConnectivity session
         watchConnectivity.attemptReconnection()
+    }
+    
+    private func sendPingToPhone() {
+        // Add haptic feedback
+        WKInterfaceDevice.current().play(.click)
+        
+        if WCSession.default.isReachable {
+            let message = ["type": "testPing", "timestamp": Date().timeIntervalSince1970] as [String: Any]
+            WCSession.default.sendMessage(message, replyHandler: { response in
+                print("Watch received ping reply: \(response)")
+            }) { error in
+                print("Watch ping failed: \(error.localizedDescription)")
+            }
+        } else {
+            print("Watch: Session not reachable for ping")
+        }
     }
 }
 

@@ -34,8 +34,26 @@ class WatchConnectivityManager: NSObject, ObservableObject {
         if WCSession.isSupported() {
             WCSession.default.delegate = self
             WCSession.default.activate()
+            
+            // In simulator, give some time for session to establish
+            #if targetEnvironment(simulator)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
+                self.checkSimulatorConnection()
+            }
+            #endif
         }
     }
+    
+    #if targetEnvironment(simulator)
+    private func checkSimulatorConnection() {
+        print("Watch checking simulator connection - reachable: \(WCSession.default.isReachable), state: \(WCSession.default.activationState.rawValue)")
+        
+        // Force update connection status based on actual reachability
+        self.isConnected = WCSession.default.activationState == .activated && WCSession.default.isReachable
+        
+        print("Watch connection status updated: \(self.isConnected)")
+    }
+    #endif
 }
 
 // MARK: - WCSessionDelegate
@@ -43,12 +61,14 @@ extension WatchConnectivityManager: WCSessionDelegate {
     func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
         DispatchQueue.main.async {
             self.isConnected = activationState == .activated && session.isReachable
+            print("Watch session activation: \(activationState.rawValue), reachable: \(session.isReachable), error: \(error?.localizedDescription ?? "none")")
         }
     }
     
     func sessionReachabilityDidChange(_ session: WCSession) {
         DispatchQueue.main.async {
             self.isConnected = session.isReachable
+            print("Watch session reachability changed: \(session.isReachable)")
         }
     }
     
@@ -141,7 +161,7 @@ extension WatchConnectivityManager: WCSessionDelegate {
     private func handleMatchWinNotification(_ message: [String: Any]) {
         guard let winner = message["winner"] as? String,
               let playerName = message["playerName"] as? String,
-              let opponentName = message["opponentName"] as? String else {
+              let _ = message["opponentName"] as? String else {
             return
         }
         
@@ -196,27 +216,33 @@ extension WatchConnectivityManager {
 // MARK: - Reconnection Functions
 extension WatchConnectivityManager {
     func attemptReconnection() {
+        print("Watch attempting reconnection...")
         // Try to reactivate the WCSession
         if WCSession.isSupported() {
             let session = WCSession.default
+            print("Watch session state - reachable: \(session.isReachable), activationState: \(session.activationState.rawValue)")
             
             // Force reactivation
             session.activate()
             
             // Send a ping message to iPhone to request current match state
             if session.isReachable {
+                print("Watch sending ping to iPhone...")
                 let pingMessage: [String: Any] = [
                     "type": "watchPing",
                     "requestMatchData": true
                 ]
                 
                 session.sendMessage(pingMessage, replyHandler: { [weak self] reply in
+                    print("Watch received ping reply: \(reply)")
                     DispatchQueue.main.async {
                         self?.handlePingReply(reply)
                     }
                 }) { error in
                     print("Error sending ping: \(error.localizedDescription)")
                 }
+            } else {
+                print("Watch session not reachable, cannot send ping")
             }
         }
     }
@@ -270,5 +296,81 @@ extension WatchConnectivityManager {
             winner: winner,
             formattedDuration: formattedDuration
         )
+    }
+}
+
+// MARK: - Watch Session Manager for Always-On Screen
+class WatchSessionManager: NSObject, ObservableObject {
+    private var extendedRuntimeSession: WKExtendedRuntimeSession?
+    
+    @Published var isExtendedSessionActive = false
+    
+    override init() {
+        super.init()
+        setupExtendedRuntimeSession()
+    }
+    
+    private func setupExtendedRuntimeSession() {
+        extendedRuntimeSession = WKExtendedRuntimeSession()
+        extendedRuntimeSession?.delegate = self
+    }
+    
+    func startExtendedSession() {
+        guard let session = extendedRuntimeSession,
+              session.state == .notStarted else {
+            print("Extended runtime session already started or unavailable")
+            return
+        }
+        
+        session.start()
+        print("Starting extended runtime session for match")
+        
+        // Enable water lock mode or request screen to stay interactive
+        // Note: This requests the system to keep the screen responsive
+        WKInterfaceDevice.current().enableWaterLock()
+    }
+    
+    func stopExtendedSession() {
+        guard let session = extendedRuntimeSession,
+              session.state == .running else {
+            print("Extended runtime session not running")
+            return
+        }
+        
+        session.invalidate()
+        print("Stopping extended runtime session")
+    }
+    
+    deinit {
+        extendedRuntimeSession?.invalidate()
+    }
+}
+
+// MARK: - WKExtendedRuntimeSessionDelegate
+extension WatchSessionManager: WKExtendedRuntimeSessionDelegate {
+    func extendedRuntimeSessionDidStart(_ extendedRuntimeSession: WKExtendedRuntimeSession) {
+        DispatchQueue.main.async {
+            self.isExtendedSessionActive = true
+            print("Extended runtime session started successfully")
+        }
+    }
+    
+    func extendedRuntimeSessionWillExpire(_ extendedRuntimeSession: WKExtendedRuntimeSession) {
+        print("Extended runtime session will expire soon")
+        // Could show a warning to user here
+    }
+    
+    func extendedRuntimeSession(_ extendedRuntimeSession: WKExtendedRuntimeSession, didInvalidateWith reason: WKExtendedRuntimeSessionInvalidationReason, error: (any Error)?) {
+        DispatchQueue.main.async {
+            self.isExtendedSessionActive = false
+        }
+        
+        print("Extended runtime session invalidated with reason: \(reason)")
+        if let error = error {
+            print("Error: \(error.localizedDescription)")
+        }
+        
+        // Recreate session for next time
+        setupExtendedRuntimeSession()
     }
 }

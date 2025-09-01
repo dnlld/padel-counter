@@ -2,6 +2,7 @@ import SwiftUI
 
 struct LiveMatchView: View {
     @StateObject private var watchConnectivity = WatchConnectivityManager.shared
+    @EnvironmentObject var sessionManager: WatchSessionManager
     @State private var tapCount = 0
     @State private var tapTimer: Timer?
     
@@ -173,6 +174,20 @@ struct LiveMatchView: View {
                             .multilineTextAlignment(.center)
                     }
                     .padding(.top, 4)
+                }
+                
+                // Always-on session indicator
+                if sessionManager.isExtendedSessionActive {
+                    HStack {
+                        Circle()
+                            .fill(.green)
+                            .frame(width: 6, height: 6)
+                        Text("Always-On Active")
+                            .font(.caption2)
+                            .foregroundColor(.green)
+                    }
+                    .opacity(0.7)
+                    .padding(.top, 2)
                 }
                 
                 // Scoring instructions and controls (only show if match is active and not complete)
